@@ -35,7 +35,6 @@ O repositório é dividido nas três etapas do trabalho, cada uma na sua pasta e
 │   ├── brutos/           microdados SIH e CNES baixados do DATASUS
 │   ├── intermediarios/   séries geradas pelos scripts da etapa 1
 │   └── base_consolidada/ base final: base_consolidada.xlsx e series_mensais.csv
-├── docs/                 documentos do projeto (não versionados)
 └── requirements.txt
 ```
 
@@ -54,4 +53,4 @@ Depois, siga o passo a passo em [`01_coleta_dados/README.md`](01_coleta_dados/RE
 A pasta `dados/` **não está no repositório**. Isso vale por dois motivos:
 
 - os microdados do DATASUS são públicos e podem ser baixados de novo pelos scripts;
-- os boletins diários do CISAM são planilhas internas do hospital e precisam ser obtidos com a instituição.
+- os boletins diários do CISAM são planilhas internas do hospital e foram obtidos com a instituição.
