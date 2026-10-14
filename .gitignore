@@ -1,0 +1,17 @@
+# Dados não são versionados: os do DATASUS são regenerados pelos scripts e os
+# boletins do CISAM são planilhas internas do hospital. Só o README da pasta sobe.
+dados/*
+!dados/README.md
+
+# Material antigo guardado só localmente
+arquivo/
+
+# Documentos pessoais (pré-projeto etc.)
+docs/*.pdf
+docs/*.docx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
