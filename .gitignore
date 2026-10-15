@@ -3,6 +3,10 @@
 dados/*
 !dados/README.md
 
+# Tabelas geradas pela análise: os números já estão no relatório
+# (ANALISE_SERIES.md) e o script as regenera. As figuras sobem.
+02_analise/resultados/tabelas/
+
 # Material antigo guardado só localmente
 arquivo/
 

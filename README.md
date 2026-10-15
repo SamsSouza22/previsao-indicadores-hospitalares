@@ -20,15 +20,15 @@ O repositório é dividido nas três etapas do trabalho, cada uma na sua pasta e
 | Pasta | Etapa | Situação |
 |---|---|---|
 | [`01_coleta_dados/`](01_coleta_dados/) | Busca dos dados (DATASUS e boletins do CISAM), tratamento e montagem da base mensal consolidada | ✅ Concluída |
-| [`02_analise/`](02_analise/) | Análise exploratória das séries: tendência, sazonalidade e diferenças entre unidades | ⏳ Próxima |
-| [`03_modelagem/`](03_modelagem/) | Treino, validação temporal e comparação dos modelos de previsão | ⏳ A fazer |
+| [`02_analise/`](02_analise/) | Análise exploratória das séries: tendência, sazonalidade e diferenças entre unidades; indicação dos modelos | ✅ Concluída |
+| [`03_modelagem/`](03_modelagem/) | Treino, validação temporal e comparação dos modelos de previsão | ⏳ Próxima |
 
 ## Estrutura
 
 ```
 .
 ├── 01_coleta_dados/      scripts de coleta e tratamento + METODOLOGIA_DADOS.md
-├── 02_analise/           (etapa 2)
+├── 02_analise/           script e relatório da análise (ANALISE_SERIES.md)
 ├── 03_modelagem/         (etapa 3)
 ├── dados/                NÃO versionada; ver dados/README.md
 │   ├── fontes/           boletins do CISAM e cópia do dashboard (recebidos, não baixáveis)
