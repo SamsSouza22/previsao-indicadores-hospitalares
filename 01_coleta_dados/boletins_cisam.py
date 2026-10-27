@@ -163,13 +163,29 @@ def mensal(d: pd.DataFrame, por_setor: bool = False) -> pd.DataFrame:
     return m
 
 
+def diario(d: pd.DataFrame) -> pd.DataFrame:
+    """TOH diária = 100 * ocupados / capacidade, somando os setores de internação do dia.
+    O dia é marcado como incompleto quando falta algum setor que aparece no resto do mês
+    (a TOH dele seria calculada só com parte do hospital)."""
+    d = d[~d.setor.isin(SETORES_EXCLUIDOS)]
+    setores_mes = d.groupby(d.data.dt.to_period("M")).setor.nunique()
+    t = d.groupby("data").agg(ocupados=("ocupados", "sum"), capacidade=("capacidade", "sum"),
+                              setores=("setor", "nunique")).reset_index()
+    t["setores_no_mes"] = t.data.dt.to_period("M").map(setores_mes).values
+    t["toh"] = 100 * t.ocupados / t.capacidade
+    t["completo"] = t.setores == t.setores_no_mes
+    return t
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     bruto = ler_boletins()
     limpo, log = limpar(bruto)
     m = mensal(limpo)
     s = mensal(limpo, por_setor=True)
+    dia = diario(limpo)
     limpo.drop(columns=["ano_arquivo", "mes_aba"]).to_csv(OUT / "CISAM_boletim_diario.csv", index=False)
+    dia.to_csv(OUT / "CISAM_boletim_toh_diaria.csv", index=False)
     log.to_csv(OUT / "CISAM_boletim_descartes.csv", index=False)
     m.to_csv(OUT / "CISAM_boletim_mensal.csv", index=False)
     s.to_csv(OUT / "CISAM_boletim_setores.csv", index=False)
@@ -180,7 +196,8 @@ def main():
         print(log.motivo.value_counts().to_string())
         erros = log[log.motivo == "provável erro de digitação"]
         print(erros[["data", "setor", "capacidade", "ocupados", "arquivo"]].to_string(index=False))
-    print(f"\nSérie mensal: {m.mes.min():%Y-%m} a {m.mes.max():%Y-%m}")
+    print(f"\nSérie diária: {len(dia)} dias com boletim, {(~dia.completo).sum()} com algum setor faltando")
+    print(f"Série mensal: {m.mes.min():%Y-%m} a {m.mes.max():%Y-%m}")
     print(m.qualidade.value_counts().to_string())
     print(m[m.qualidade != "completo"][["mes", "dias_registrados", "dias_no_mes", "toh", "qualidade"]]
           .to_string(index=False, float_format=lambda v: f"{v:.1f}"))

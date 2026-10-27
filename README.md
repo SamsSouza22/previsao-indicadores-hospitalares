@@ -19,8 +19,8 @@ O repositório é dividido nas três etapas do trabalho, cada uma na sua pasta e
 
 | Pasta | Etapa | Situação |
 |---|---|---|
-| [`01_coleta_dados/`](01_coleta_dados/) | Busca dos dados (DATASUS e boletins do CISAM), tratamento e montagem da base mensal consolidada | ✅ Concluída |
-| [`02_analise/`](02_analise/) | Análise exploratória das séries: tendência, sazonalidade e diferenças entre unidades; indicação dos modelos | ✅ Concluída |
+| [`01_coleta_dados/`](01_coleta_dados/) | Busca dos dados (DATASUS e boletins do CISAM), tratamento e montagem das bases consolidadas mensal e diária | ✅ Concluída |
+| [`02_analise/`](02_analise/) | Análise exploratória das séries mensais e diárias: tendência, sazonalidade, efeitos de calendário e diferenças entre unidades; indicação dos modelos | ✅ Concluída |
 | [`03_modelagem/`](03_modelagem/) | Treino, validação temporal e comparação dos modelos de previsão | ⏳ Próxima |
 
 ## Estrutura
@@ -28,13 +28,14 @@ O repositório é dividido nas três etapas do trabalho, cada uma na sua pasta e
 ```
 .
 ├── 01_coleta_dados/      scripts de coleta e tratamento + METODOLOGIA_DADOS.md
-├── 02_analise/           script e relatório da análise (ANALISE_SERIES.md)
+├── 02_analise/           scripts e relatórios da análise (ANALISE_SERIES.md e ANALISE_SERIES_DIARIAS.md)
 ├── 03_modelagem/         (etapa 3)
 ├── dados/                NÃO versionada; ver dados/README.md
 │   ├── fontes/           boletins do CISAM e cópia do dashboard (recebidos, não baixáveis)
 │   ├── brutos/           microdados SIH e CNES baixados do DATASUS
 │   ├── intermediarios/   séries geradas pelos scripts da etapa 1
-│   └── base_consolidada/ base final: base_consolidada.xlsx e series_mensais.csv
+│   └── base_consolidada/ bases finais: mensal (base_consolidada.xlsx, series_mensais.csv)
+│                         e diária (base_consolidada_diaria.xlsx, series_diarias.csv)
 └── requirements.txt
 ```
 

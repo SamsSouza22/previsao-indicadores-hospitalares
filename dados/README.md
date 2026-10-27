@@ -9,4 +9,5 @@ O conteúdo desta pasta **não é versionado**. Só este arquivo vai para o repo
 | `brutos/sih/` | Microdados SIH/SUS (AIHs) dos três hospitais, um `.parquet` por competência (RDPE0801 ... RDPE2604) | `coleta_sih.py baixar` e `complementar` |
 | `brutos/lt/` | Leitos CNES dos três hospitais, um `.parquet` por competência (LTPE0801 ... LTPE2512) | `coleta_sih.py baixar` |
 | `intermediarios/` | Séries por hospital (diária, semanal, mensal) e séries dos boletins do CISAM | `coleta_sih.py serie` e `boletins_cisam.py` |
-| `base_consolidada/` | `base_consolidada.xlsx` (planilha com abas) e `series_mensais.csv` (entrada da modelagem) | `consolidar.py` |
+| `base_consolidada/` | Base mensal: `base_consolidada.xlsx` (planilha com abas) e `series_mensais.csv` (entrada da modelagem) | `consolidar.py` |
+| `base_consolidada/` | Base diária: `base_consolidada_diaria.xlsx` e `series_diarias.csv` | `consolidar_diario.py` |

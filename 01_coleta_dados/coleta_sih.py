@@ -8,7 +8,7 @@ Uso (nesta ordem, a partir da raiz do repositório):
   python 01_coleta_dados/coleta_sih.py descobrir     # lista estabelecimentos para conferência
   python 01_coleta_dados/coleta_sih.py baixar        # baixa e converte SIH e CNES para parquet (demora)
   python 01_coleta_dados/coleta_sih.py complementar  # baixa só as competências SIH que completam o fim da série
-  python 01_coleta_dados/coleta_sih.py serie         # monta séries diária, semanal e mensal
+  python 01_coleta_dados/coleta_sih.py serie         # monta séries diária, semanal e mensal (TOH e TMP)
 
 Os dados baixados ficam em dados/brutos/ e as séries em dados/intermediarios/.
 
@@ -187,8 +187,8 @@ def tmp_anual(rd_h: pd.DataFrame) -> pd.Series:
     return (g.sum() / g.size()).rename("TMP_dias")
 
 
-def tmp_mensal(rd_h: pd.DataFrame) -> pd.DataFrame:
-    """Calcula TMP por mês de alta, usando a média de DIAS_PERM das AIHs."""
+def _altas(rd_h: pd.DataFrame) -> pd.DataFrame:
+    """AIHs válidas (uma por N_AIH) com alta dentro da série: base do cálculo do TMP."""
     d = rd_h.copy()
     d["DT_SAIDA"] = pd.to_datetime(d["DT_SAIDA"], format="%Y%m%d", errors="coerce")
     d["DIAS_PERM"] = pd.to_numeric(d["DIAS_PERM"], errors="coerce")
@@ -197,12 +197,26 @@ def tmp_mensal(rd_h: pd.DataFrame) -> pd.DataFrame:
     if "COMPET_ARQ" in d.columns:
         d = d.sort_values("COMPET_ARQ")
     d = d.drop_duplicates(subset="N_AIH", keep="last")
-    d = d[(d["DIAS_PERM"] >= 0) & (d["DIAS_PERM"] <= DIAS_PERM_MAX)]
+    return d[(d["DIAS_PERM"] >= 0) & (d["DIAS_PERM"] <= DIAS_PERM_MAX)]
+
+
+def tmp_mensal(rd_h: pd.DataFrame) -> pd.DataFrame:
+    """Calcula TMP por mês de alta, usando a média de DIAS_PERM das AIHs."""
+    d = _altas(rd_h)
     d["mes"] = d["DT_SAIDA"].dt.to_period("M").dt.to_timestamp()
     agrupado = d.groupby("mes")["DIAS_PERM"].agg(
         altas="size", dias_permanencia="sum", tmp_dias="mean"
     )
     return agrupado
+
+
+def tmp_diario(rd_h: pd.DataFrame) -> pd.DataFrame:
+    """TMP por dia de alta: a mesma conta do mensal, com o dia no lugar do mês.
+    Dias sem nenhuma alta não aparecem (o TMP não é definido sem altas)."""
+    d = _altas(rd_h)
+    return d.groupby(d["DT_SAIDA"].rename("data"))["DIAS_PERM"].agg(
+        altas="size", dias_permanencia="sum", tmp_dias="mean"
+    )
 
 
 def montar_serie_hospital(rd: pd.DataFrame, lt: pd.DataFrame, cnes: str, ini: pd.Timestamp):
@@ -332,7 +346,9 @@ def cmd_serie():
     for nome, cnes in HOSPITAIS.items():
         cnes = normalizar_cnes(cnes)
         diario, semanal, mensal = montar_serie_hospital(rd, lt, cnes, ini)
-        tmp = tmp_mensal(rd[rd["CNES"] == cnes])
+        rd_h = rd[rd["CNES"] == cnes]
+        tmp = tmp_mensal(rd_h)
+        tmp_diario(rd_h).to_csv(OUT / f"{nome}_tmp_diario.csv")
         mensal = mensal.join(tmp, how="outer")
         # Sem altas e sem pacientes observados, zero representa ausência de
         # registros SIH, não uma ocupação real de zero por cento.

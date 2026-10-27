@@ -289,24 +289,30 @@ def _formatar(ws, df: pd.DataFrame, largura_max: int = 45):
                 cel.number_format = fmt
 
 
+def escrever_leia_me(book, linhas: list[tuple[str, str | None]]):
+    """Aba LEIA-ME: linhas (rótulo, texto). Rótulo sem texto vira título de seção em azul."""
+    ws = book.create_sheet("LEIA-ME")
+    for i, (a, b) in enumerate(linhas, 1):
+        ws.cell(i, 1, a)
+        if b is not None:
+            ws.cell(i, 2, b).alignment = Alignment(wrap_text=True, vertical="top")
+            ws.cell(i, 1).font = Font(bold=True)
+            ws.cell(i, 1).alignment = Alignment(vertical="top")
+        elif a:
+            ws.cell(i, 1).font = Font(bold=True, color="FFFFFF", size=12 if i == 1 else 11)
+            ws.cell(i, 1).fill = AZUL
+            ws.cell(i, 2).fill = AZUL
+    ws.column_dimensions["A"].width = 30
+    ws.column_dimensions["B"].width = 110
+    for i, (_, b) in enumerate(linhas, 1):
+        if b and len(b) > 110:
+            ws.row_dimensions[i].height = 15 * (len(b) // 110 + 1)
+    return ws
+
+
 def escrever(abas: dict[str, pd.DataFrame], s: pd.DataFrame, caminho: Path):
     with pd.ExcelWriter(caminho, engine="openpyxl") as xw:
-        ws = xw.book.create_sheet("LEIA-ME")
-        for i, (a, b) in enumerate(LEIA_ME, 1):
-            ws.cell(i, 1, a)
-            if b is not None:
-                ws.cell(i, 2, b).alignment = Alignment(wrap_text=True, vertical="top")
-                ws.cell(i, 1).font = Font(bold=True)
-                ws.cell(i, 1).alignment = Alignment(vertical="top")
-            elif a:
-                ws.cell(i, 1).font = Font(bold=True, color="FFFFFF", size=12 if i == 1 else 11)
-                ws.cell(i, 1).fill = AZUL
-                ws.cell(i, 2).fill = AZUL
-        ws.column_dimensions["A"].width = 30
-        ws.column_dimensions["B"].width = 110
-        for i, (_, b) in enumerate(LEIA_ME, 1):
-            if b and len(b) > 110:
-                ws.row_dimensions[i].height = 15 * (len(b) // 110 + 1)
+        ws = escrever_leia_me(xw.book, LEIA_ME)
         cores = {"parcial": AMARELO, "imputado": LARANJA}
         for c in [c for c, _ in LEIA_ME[-2:]]:
             linha = next(i for i, (a, _) in enumerate(LEIA_ME, 1) if a == c)

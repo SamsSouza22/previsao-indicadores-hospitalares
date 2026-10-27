@@ -1,8 +1,8 @@
 # Extração e tratamento dos dados
 
-Este documento descreve como foram obtidas e tratadas as séries mensais de Taxa de Ocupação Hospitalar (TOH) e Tempo Médio de Permanência (TMP) das três unidades do Complexo Hospitalar da Universidade de Pernambuco: HUOC, PROCAPE e CISAM. Para cada etapa, registra também o motivo da escolha feita.
+Este documento descreve como foram obtidas e tratadas as séries de Taxa de Ocupação Hospitalar (TOH) e Tempo Médio de Permanência (TMP) das três unidades do Complexo Hospitalar da Universidade de Pernambuco: HUOC, PROCAPE e CISAM. Para cada etapa, registra também o motivo da escolha feita.
 
-O resultado é a base consolidada em `dados/base_consolidada/`, com seis séries mensais (TOH e TMP × 3 hospitais) que terminam em dezembro de 2025.
+O resultado são duas bases em `dados/base_consolidada/`, ambas com seis séries (TOH e TMP × 3 hospitais) que terminam em dezembro de 2025: a **mensal** e a **diária** (seção 5.2).
 
 ---
 
@@ -10,7 +10,7 @@ O resultado é a base consolidada em `dados/base_consolidada/`, com seis séries
 
 A fonte institucional disponível era o Dashboard DCHU, que publica TOH e TMP **consolidados por ano** (2013 a 2025, 13 valores por hospital). Treze pontos não bastam para ajustar e validar modelos de séries temporais. Eles não permitem observar sazonalidade nem reservar um período de teste. Além disso, o objetivo do projeto é prever valores *mensais*.
 
-Por isso, foi preciso reconstruir as séries em frequência mensal a partir de outras fontes. O dashboard foi mantido como referência para validação (seção 6).
+Por isso, foi preciso reconstruir as séries em frequência mensal a partir de outras fontes. Como essas fontes registram cada dia (datas de internação e de alta, boletins diários), as mesmas séries também puderam ser montadas por dia. O dashboard foi mantido como referência para validação (seção 6).
 
 ---
 
@@ -156,6 +156,8 @@ Como os boletins não registram altas, o TMP do CISAM vem do SIH, calculado como
 
 ## 5. Base consolidada
 
+### 5.1 Base mensal
+
 O script `consolidar.py` junta as séries e gera:
 
 - `dados/base_consolidada/base_consolidada.xlsx`: planilha com abas de leitura (LEIA-ME, séries lado a lado, formato longo, detalhamento por hospital, TOH por setor do CISAM, validação anual e registro de qualidade);
@@ -176,6 +178,66 @@ Cada registro traz uma marcação de **qualidade** (*completo*, *parcial* ou *im
 
 Os boletins do CISAM de **janeiro a setembro de 2026** ficam fora da base de modelagem, na aba *CISAM_2026*. Eles foram reservados para comparar as previsões com valores observados depois do período de treino, o que atende ao objetivo de monitorar o desempenho dos modelos ao longo do tempo.
 
+### 5.2 Base diária
+
+A pedido do orientador, a base também foi montada **por dia**, para permitir previsões diárias. O script `consolidar_diario.py` usa as mesmas fontes, as mesmas regras de limpeza e o mesmo início de cada série da base mensal, e gera:
+
+- `dados/base_consolidada/base_consolidada_diaria.xlsx`: planilha com abas de leitura, no mesmo formato da mensal;
+- `dados/base_consolidada/series_diarias.csv`: formato longo, uma linha por série e dia com valor.
+
+**TOH do dia.** A TOH já é, por natureza, uma medida diária: o censo do dia dividido pelos leitos do dia.
+
+- HUOC e PROCAPE: censo reconstruído a partir das AIHs (seção 3.2), dividido pelos leitos SUS do CNES. O CNES é mensal, então todos os dias de um mês usam o mesmo número de leitos.
+- CISAM: leitos ocupados / capacidade, somando os setores de internação do boletim do dia.
+
+**TMP do dia.** O TMP não é uma medida de um dia, como a TOH: é uma média sobre as altas de um período. Para que ele fique equivalente ao uso de dias, foi mantida a definição do TMP mensal (seção 3.3), com o dia no lugar do mês:
+
+> TMP do dia = soma das permanências das altas do dia / número de altas do dia
+
+Cada paciente entra uma única vez, no dia da alta, com a sua permanência inteira. Isso tem duas consequências:
+
+- **Consistência com a base mensal.** Somando o numerador e o denominador dos dias de um mês, obtém-se exatamente o TMP mensal. A aba *Conferencia_mensal* mostra diferença zero em todos os meses e séries de TMP.
+- **Ruído.** Com 18 (PROCAPE) a 54 (HUOC) altas por dia em 2023–2025, o TMP de um único dia oscila bem mais que o mensal: o desvio padrão no HUOC é de 2,2 dias, contra 1,0 na série mensal. O TMP diário também segue o ciclo da semana. No fim de semana há poucas altas, e quem recebe alta nesses dias tem um perfil de permanência diferente: no HUOC, o TMP médio é de 7,3 dias aos domingos e de 3,2 às quintas-feiras.
+
+Duas alternativas foram descartadas:
+
+| Alternativa | Por que não foi usada |
+|---|---|
+| Pacientes internados no dia / altas do dia (a fórmula da Portaria, pacientes-dia / saídas, aplicada a um único dia) | A razão entre estoque de pacientes e fluxo de saída só se aproxima da permanência média em períodos longos. Num domingo do HUOC em 2023–2025, com cerca de 185 internados e 12 altas, ela daria 15 dias, contra um TMP real de 4 a 5 |
+| Tempo médio já decorrido dos pacientes internados no dia | Mede outra coisa (há quanto tempo estão internados os pacientes que ainda não saíram) e não corresponde ao TMP da Portaria nem ao da base mensal |
+
+Para reduzir o ruído sem mudar a definição, cada dia traz também o **valor de 7 dias** (`valor_7d`): o mesmo indicador calculado sobre a semana que termina naquele dia, somando numeradores e denominadores. Ele elimina o ciclo semanal e aproxima a variabilidade do TMP da série mensal (HUOC: desvio padrão de 1,15 dia). Na TOH, corresponde à ocupação média da semana. O valor de 7 dias só existe quando os 7 dias têm registro. No TMP, um dia sem altas conta como zero altas. A escolha entre prever o valor do dia ou o de 7 dias fica para a etapa de modelagem.
+
+**Dias sem registro.** Não são imputados. O dia é removido da série:
+
+| Série | Dias removidos | Motivo |
+|---|---:|---|
+| CISAM TOH | 129 | Dia sem boletim (inclui dez/2017 e dez/2020 inteiros) |
+| CISAM TOH | 7 | Boletim sem algum setor de internação, por célula vazia ou valor descartado como erro de digitação. A TOH do dia seria calculada com só parte do hospital |
+| PROCAPE TMP | 18 | Dia sem nenhuma alta (o TMP não é definido) |
+| Demais séries | 0 | |
+
+Por causa dos 7 dias incompletos, a TOH mensal do CISAM recalculada a partir da base diária difere da base mensal em 5 meses (até 0,7 p.p.), porque a base mensal usa esses dias e a diária não. Nos dois meses imputados na base mensal (dez/2017 e dez/2020), a base diária não tem nenhum valor.
+
+| Série | Fonte | Período | Dias com valor |
+|---|---|---|---:|
+| HUOC TOH | SIH + CNES | 01/04/2008 – 31/12/2025 | 6.484 |
+| HUOC TMP | SIH | 01/01/2008 – 31/12/2025 | 6.575 |
+| PROCAPE TOH | SIH + CNES | 01/04/2008 – 31/12/2025 | 6.484 |
+| PROCAPE TMP | SIH | 01/01/2008 – 31/12/2025 | 6.557 |
+| CISAM TOH | Boletins diários | 01/01/2017 – 31/12/2025 | 3.151 |
+| CISAM TMP | SIH | 01/04/2014 – 31/12/2025 | 4.293 |
+
+**Calendário.** Cada dia traz o dia da semana, a indicação de feriado e a de período Covid, para serem usados como variáveis nos modelos. Os feriados considerados são:
+
+- os nacionais e os de Pernambuco, pelo pacote `holidays`;
+- a segunda e a terça de Carnaval;
+- os feriados municipais do Recife: São João, Nossa Senhora do Carmo e Nossa Senhora da Conceição.
+
+Em dados diários esses efeitos são grandes. Em 2023–2025, a TOH do HUOC foi em média de 52–54% de segunda a quinta e de 43% aos sábados, e de 40% nos feriados contra 50% nos dias comuns.
+
+A TOH diária do CISAM de janeiro a setembro de 2026 (259 dias) fica reservada na aba *CISAM_2026*, como na base mensal.
+
 ---
 
 ## 6. Validação contra o Dashboard DCHU
@@ -195,6 +257,7 @@ Em resumo, as séries reconstruídas reproduzem o indicador oficial onde o dashb
 
 - **Quebra estrutural da Covid-19:** a TOH do PROCAPE cai de cerca de 90% (2008–2019) para cerca de 65–70% a partir de 2020 e não volta ao nível anterior. A ampliação de leitos de 234 para 252 contribui para isso. Os modelos devem tratar essa mudança, seja com a variável `periodo_covid`, seja com uma janela de treino posterior a 2020.
 - **HUOC em 2025:** o número de altas cai de cerca de 24 mil (2024) para cerca de 14 mil (2025) e o TMP sobe de 3,2 para 5,1 dias. A queda também aparece na Tabela 8 do dashboard (internações), então é uma mudança real de perfil, não um erro de dados.
+- **Base diária: ciclo da semana, feriados e fim de ano.** As séries diárias do SIH têm um ciclo semanal forte (menos altas e menor ocupação no fim de semana) e quedas em feriados. Os modelos diários precisam tratar a sazonalidade semanal e usar as colunas de calendário. A TOH do HUOC cai para cerca de 25% entre 24 e 31 de dezembro **todos os anos**. A queda pode ser real (altas antes das festas, sem cirurgias eletivas) ou em parte administrativa (fechamento de contas no fim do ano). Sem o censo real do HUOC, não dá para separar as duas causas.
 - **Metodologias diferentes entre as unidades:** a TOH do CISAM vem do censo interno, e a dos demais hospitais vem da reconstrução do censo pelo SIH. Cada série é modelada separadamente, mas os níveis não devem ser comparados entre hospitais sem essa ressalva.
 
 ---
@@ -205,7 +268,8 @@ Em resumo, as séries reconstruídas reproduzem o indicador oficial onde o dashb
 2. **Leitos do CNES:** o denominador usa os leitos cadastrados, que podem diferir dos leitos efetivamente operacionais em cada mês (bloqueios, leitos extras).
 3. **Boletins do CISAM:** são registros manuais, sujeitos a erros de digitação e a dias sem preenchimento. Os casos detectados foram tratados (seção 4.2), mas erros dentro da faixa plausível não são identificáveis.
 4. **Definição dos setores do CISAM:** a seleção dos setores de internação segue a Portaria 312/2002, mas não foi confirmada com a gestão do hospital. Uma definição diferente alteraria o nível da série.
-5. **Imputação:** dois meses da TOH do CISAM foram preenchidos por interpolação e não representam valores observados.
+5. **Imputação:** dois meses da TOH do CISAM foram preenchidos por interpolação e não representam valores observados. A base diária não imputa nada: esses dias simplesmente não aparecem.
+6. **Leitos na base diária:** em HUOC e PROCAPE o denominador diário é o número de leitos do CNES no mês. Bloqueios ou aberturas de leitos dentro do mês não aparecem na TOH do dia.
 
 ---
 
@@ -214,9 +278,10 @@ Em resumo, as séries reconstruídas reproduzem o indicador oficial onde o dashb
 ```bash
 python 01_coleta_dados/coleta_sih.py baixar        # microdados SIH e leitos CNES, 2008–2025 (demorado; só na primeira vez)
 python 01_coleta_dados/coleta_sih.py complementar  # competências SIH jan–abr/2026, para completar as altas de 2025
-python 01_coleta_dados/coleta_sih.py serie         # reconstrói o censo e calcula TOH/TMP mensais (dados/intermediarios/)
-python 01_coleta_dados/boletins_cisam.py           # converte os boletins do CISAM em série mensal (dados/intermediarios/)
-python 01_coleta_dados/consolidar.py               # gera dados/base_consolidada/ (planilha e CSV)
+python 01_coleta_dados/coleta_sih.py serie         # reconstrói o censo e calcula TOH/TMP diários e mensais (dados/intermediarios/)
+python 01_coleta_dados/boletins_cisam.py           # converte os boletins do CISAM em séries diária e mensal (dados/intermediarios/)
+python 01_coleta_dados/consolidar.py               # gera a base mensal em dados/base_consolidada/ (planilha e CSV)
+python 01_coleta_dados/consolidar_diario.py        # gera a base diária em dados/base_consolidada/ (planilha e CSV)
 ```
 
-Dependências: `pandas`, `numpy`, `pyarrow`, `dbfread`, `datasus-dbc`, `openpyxl`, `odfpy`, `statsmodels`, `matplotlib`.
+Dependências: `pandas`, `numpy`, `pyarrow`, `dbfread`, `datasus-dbc`, `openpyxl`, `odfpy`, `holidays`, `statsmodels`, `matplotlib`.

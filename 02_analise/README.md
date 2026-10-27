@@ -2,7 +2,9 @@
 
 Análise exploratória das seis séries mensais da base consolidada. Atende ao objetivo específico 1 do pré-projeto (tendências, variações, padrões sazonais e diferenças entre unidades) e fundamenta a escolha dos modelos da etapa 3.
 
-📄 **Resultados e interpretação:** [`ANALISE_SERIES.md`](ANALISE_SERIES.md)
+📄 **Resultados e interpretação:**
+- base mensal: [`ANALISE_SERIES.md`](ANALISE_SERIES.md)
+- base diária: [`ANALISE_SERIES_DIARIAS.md`](ANALISE_SERIES_DIARIAS.md)
 
 ## Script
 
@@ -25,10 +27,29 @@ Lê `dados/base_consolidada/series_mensais.csv` (gerado na etapa 1) e segue o ro
 
 As saídas ficam em `02_analise/resultados/`. Só as figuras vão para o repositório: as tabelas são geradas localmente ao rodar o script, e os números delas já estão em `ANALISE_SERIES.md`.
 
+### `analise_series_diarias.py`
+
+Lê `dados/base_consolidada/series_diarias.csv` e aplica o mesmo roteiro à base diária, com as adaptações para duas sazonalidades (semana e ano) e efeitos de calendário (FPP3, seções 7.4 e 12.1):
+
+| Análise | Método | Saída |
+|---|---|---|
+| Três escalas | desvio padrão no dia, na janela de 7 dias e no mês; gráfico de 2024–2025 | `diaria/tabelas/01_descritivas.csv`, `diaria/figuras/01_series_2024_2025.png` |
+| Decomposição | MSTL robusta (períodos 7 e 365); força da tendência e das duas sazonalidades | `diaria/figuras/04_mstl_<série>.png`, `diaria/tabelas/02_caracteristicas.csv` |
+| Sazonalidade semanal | desvio por dia da semana, antes e depois da Covid; Kruskal-Wallis | `diaria/figuras/02_perfil_semanal.png` |
+| Efeitos de calendário | regressão com feriado, véspera, dia seguinte e 24–31/12 (efeitos de mês e dia da semana; erros HAC) | `diaria/figuras/03_efeitos_calendario.png`, `diaria/tabelas/03_efeitos_calendario.csv` |
+| Autocorrelação | ACF/PACF até o lag 42 e ACF até 1 ano; Ljung-Box | `diaria/figuras/05_acf_pacf.png` |
+| Estacionariedade | ADF, KPSS, ndiffs; diferenciação sazonal semanal pela força semanal | `diaria/tabelas/02_caracteristicas.csv` |
+| Variância do TMP | resíduo nos dias com poucas e com muitas altas | `diaria/tabelas/02_caracteristicas.csv` |
+| Diferenças entre unidades | correlação dos resíduos da MSTL (2017+) | `diaria/tabelas/04_correlacao_residuos.csv` |
+| Previsibilidade | erro relativo de referências ingênuas no dia e na janela de 7 dias (2023–2025) | `diaria/tabelas/05_previsibilidade_referencias.csv` |
+
+As saídas ficam em `02_analise/resultados/diaria/`. Também aqui só as figuras vão para o repositório.
+
 ## Como rodar
 
 ```bash
-python 02_analise/analise_series.py
+python 02_analise/analise_series.py           # base mensal
+python 02_analise/analise_series_diarias.py   # base diária (cerca de 1,5 minuto)
 ```
 
-Requer a base consolidada da etapa 1 em `dados/base_consolidada/`.
+Requer as bases consolidadas da etapa 1 em `dados/base_consolidada/`.
