@@ -1,0 +1,56 @@
+{
+ "congelado_em": "2026-11-02",
+ "descricao": "Escolha da validação de 2025 (comparar_tres_modelos.py: menor erro; empate se Diebold-Mariano p >= 0,05; desempate pelo escore de Winkler), registrada antes de olhar qualquer dado de 2026. 'escolhido' = o modelo que a interface usa na série; os outros dois são só reportados como comparação, sem reescolher.",
+ "configuracoes": [
+  {"nome": "LightGBM (escolhido)", "alvo": "HUOC_TOH", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "HUOC_TOH", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "HUOC_TOH", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+
+  {"nome": "DHR (escolhido)", "alvo": "PROCAPE_TOH", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "LightGBM", "alvo": "PROCAPE_TOH", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "Prophet", "alvo": "PROCAPE_TOH", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+
+  {"nome": "LightGBM (escolhido)", "alvo": "CISAM_TOH", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "CISAM_TOH", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "CISAM_TOH", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+
+  {"nome": "DHR (escolhido)", "alvo": "HUOC_TMP_3d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "LightGBM", "alvo": "HUOC_TMP_3d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "Prophet", "alvo": "HUOC_TMP_3d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "DHR (escolhido)", "alvo": "HUOC_TMP_7d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "LightGBM", "alvo": "HUOC_TMP_7d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "Prophet", "alvo": "HUOC_TMP_7d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "DHR (escolhido)", "alvo": "HUOC_TMP_14d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "LightGBM", "alvo": "HUOC_TMP_14d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "Prophet", "alvo": "HUOC_TMP_14d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "DHR (escolhido)", "alvo": "HUOC_TMP_28d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "LightGBM", "alvo": "HUOC_TMP_28d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "Prophet", "alvo": "HUOC_TMP_28d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+
+  {"nome": "LightGBM (escolhido)", "alvo": "PROCAPE_TMP_3d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "PROCAPE_TMP_3d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "PROCAPE_TMP_3d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "PROCAPE_TMP_7d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "PROCAPE_TMP_7d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "PROCAPE_TMP_7d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "PROCAPE_TMP_14d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "PROCAPE_TMP_14d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "PROCAPE_TMP_14d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "PROCAPE_TMP_28d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "PROCAPE_TMP_28d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "PROCAPE_TMP_28d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+
+  {"nome": "LightGBM (escolhido)", "alvo": "CISAM_TMP_3d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "CISAM_TMP_3d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "CISAM_TMP_3d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "CISAM_TMP_7d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "CISAM_TMP_7d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "CISAM_TMP_7d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "CISAM_TMP_14d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "CISAM_TMP_14d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "CISAM_TMP_14d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"},
+  {"nome": "LightGBM (escolhido)", "alvo": "CISAM_TMP_28d", "experimento": "historico_completo", "modelo": "LightGBM", "modulo": "lightgbm"},
+  {"nome": "DHR", "alvo": "CISAM_TMP_28d", "experimento": "historico_completo_d1", "modelo": "Regressão harmônica dinâmica", "modulo": "dhr"},
+  {"nome": "Prophet", "alvo": "CISAM_TMP_28d", "experimento": "historico_completo_tendencia365", "modelo": "Prophet", "modulo": "prophet"}
+ ]
+}

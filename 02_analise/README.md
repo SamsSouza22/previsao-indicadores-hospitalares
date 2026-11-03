@@ -5,6 +5,7 @@ Análise exploratória das seis séries mensais da base consolidada. Atende ao o
 📄 **Resultados e interpretação:**
 - base mensal: [`ANALISE_SERIES.md`](ANALISE_SERIES.md)
 - base diária: [`ANALISE_SERIES_DIARIAS.md`](ANALISE_SERIES_DIARIAS.md)
+- período de treino, pandemia e datas especiais (feita durante a etapa 3): [`ANALISE_PERIODO_TREINO.md`](ANALISE_PERIODO_TREINO.md)
 
 ## Script
 
@@ -45,11 +46,24 @@ Lê `dados/base_consolidada/series_diarias.csv` e aplica o mesmo roteiro à base
 
 As saídas ficam em `02_analise/resultados/diaria/`. Também aqui só as figuras vão para o repositório.
 
+### `analise_periodo_treino.py`
+
+Feita durante a etapa 3, para escolher a partir de quando treinar os modelos. Usa só dados até 2024 (2025 é o ano de validação):
+
+| Análise | Método | Saída |
+|---|---|---|
+| Regimes de nível | segmentação binária na média da série mensal dessazonalizada (BIC, regimes de 12 meses ou mais) | `periodo_treino/figuras/01_regimes_nivel.png`, `periodo_treino/tabelas/01_regimes_nivel.csv` |
+| Comportamento por ano | nível, dias úteis − fim de semana, efeito do feriado e de 24–31/12, ruído | `periodo_treino/figuras/02_comportamento_por_ano.png`, `periodo_treino/tabelas/02_comportamento_anual.csv` |
+| Perfil semanal | desvio por dia da semana antes, durante e depois da pandemia | `periodo_treino/figuras/03_perfil_semanal_por_periodo.png` |
+| Datas especiais | regressão com Carnaval, pontos facultativos, São João, férias de julho e início de janeiro (efeitos de mês e dia da semana; erros HAC) | `periodo_treino/figuras/04_datas_candidatas.png`, `periodo_treino/tabelas/04_datas_candidatas.csv` |
+| Altas no mesmo dia | proporção de AIHs com `DIAS_PERM` = 0 e TMP anual com e sem elas (lê os microdados em `dados/brutos/sih/`; inclui 2025, só para descrição) | `periodo_treino/figuras/05_altas_mesmo_dia.png`, `periodo_treino/tabelas/05_altas_mesmo_dia.csv` |
+
 ## Como rodar
 
 ```bash
 python 02_analise/analise_series.py           # base mensal
 python 02_analise/analise_series_diarias.py   # base diária (cerca de 1,5 minuto)
+python 02_analise/analise_periodo_treino.py   # período de treino e datas especiais
 ```
 
 Requer as bases consolidadas da etapa 1 em `dados/base_consolidada/`.

@@ -7,6 +7,12 @@ dados/*
 # (ANALISE_SERIES*.md) e os scripts as regeneram. As figuras sobem.
 02_analise/resultados/**/tabelas/
 
+# Saídas do teste dos modelos: previsões, especificações e métricas são
+# regeneradas pelos scripts e resumidas no relatório. As figuras sobem.
+03_modelagem/resultados/**/previsoes/
+03_modelagem/resultados/**/especificacoes/
+03_modelagem/resultados/**/tabelas/
+
 # Material antigo guardado só localmente
 arquivo/
 

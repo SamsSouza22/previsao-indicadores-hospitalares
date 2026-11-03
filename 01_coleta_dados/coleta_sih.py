@@ -9,6 +9,7 @@ Uso (nesta ordem, a partir da raiz do repositório):
   python 01_coleta_dados/coleta_sih.py baixar        # baixa e converte SIH e CNES para parquet (demora)
   python 01_coleta_dados/coleta_sih.py complementar  # baixa só as competências SIH que completam o fim da série
   python 01_coleta_dados/coleta_sih.py serie         # monta séries diária, semanal e mensal (TOH e TMP)
+  python 01_coleta_dados/coleta_sih.py teste_final   # dados de 2026 para o teste final dos modelos (à parte)
 
 Os dados baixados ficam em dados/brutos/ e as séries em dados/intermediarios/.
 
@@ -40,6 +41,12 @@ ANO_FIM, MES_FIM = 2025, 12             # último mês de competência a baixar 
 # Esses arquivos não estendem a série, que continua terminando em ANO_FIM/MES_FIM.
 COMPL_ANO_FIM, COMPL_MES_FIM = 2026, 4
 FIM_SERIE = pd.Timestamp(ANO_FIM, MES_FIM, 1) + pd.offsets.MonthEnd(0)
+# Teste final dos modelos (comando 'teste_final'): com as competências até TESTE_COMPL, as altas
+# ficam completas até 4 meses antes (TESTE_FIM). Os dias de TESTE_INI a TESTE_FIM vão para
+# dados/intermediarios/teste_final/, separados da série do treino, que não muda.
+TESTE_COMPL_ANO_FIM, TESTE_COMPL_MES_FIM = 2026, 8
+TESTE_INI = FIM_SERIE + pd.Timedelta(days=1)
+TESTE_FIM = pd.Timestamp(TESTE_COMPL_ANO_FIM, TESTE_COMPL_MES_FIM, 1) - pd.DateOffset(months=4) + pd.offsets.MonthEnd(0)
 
 # CNES (7 dígitos, como STRING, com zeros à esquerda) das unidades do projeto.
 HOSPITAIS: dict[str, str] = {
@@ -64,6 +71,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "dados" / "brutos"          # parquet do SIH (sih/) e do CNES (lt/)
 RAW = DATA / "raw"                        # .dbc temporários durante o download
 OUT = RAIZ / "dados" / "intermediarios"   # séries geradas pelo comando 'serie'
+OUT_TESTE = OUT / "teste_final"           # dados de 2026 do comando 'teste_final'
 
 
 # =============================== DOWNLOAD ===============================
@@ -132,8 +140,8 @@ def _dbc_para_df(dbc: Path, colunas: list[str], filtro_cnes: set[str] | None = N
 
 
 # =============================== LÓGICA PRINCIPAL ===============================
-def censo_diario(rd_h: pd.DataFrame, ini: pd.Timestamp,
-                 corte_ini: int = CORTE_INICIO_DIAS, corte_fim: int = CORTE_FIM_DIAS) -> pd.Series:
+def censo_diario(rd_h: pd.DataFrame, ini: pd.Timestamp, corte_ini: int = CORTE_INICIO_DIAS,
+                 corte_fim: int = CORTE_FIM_DIAS, fim_serie: pd.Timestamp = FIM_SERIE) -> pd.Series:
     """
     Reconstrói o censo diário (pacientes internados à meia-noite) de UM hospital
     a partir das AIHs: cada internação ocupa um leito de DT_INTER até DT_SAIDA (exclusive).
@@ -153,8 +161,8 @@ def censo_diario(rd_h: pd.DataFrame, ini: pd.Timestamp,
     d = d[d["DT_INTER"] >= ini]          # internações anteriores ao início enviesariam o censo
 
     # com as competências complementares baixadas, o corte de atraso cai depois
-    # do fim da série; os dias além de FIM_SERIE não entram no censo
-    fim = min(d["DT_SAIDA"].max() - pd.Timedelta(days=corte_fim), FIM_SERIE)
+    # do fim da série; os dias além de fim_serie não entram no censo
+    fim = min(d["DT_SAIDA"].max() - pd.Timedelta(days=corte_fim), fim_serie)
     idx = pd.date_range(ini, fim, freq="D")
     entradas = d.groupby("DT_INTER").size().reindex(idx, fill_value=0)
     saidas = d.groupby("DT_SAIDA").size().reindex(idx, fill_value=0)
@@ -187,13 +195,13 @@ def tmp_anual(rd_h: pd.DataFrame) -> pd.Series:
     return (g.sum() / g.size()).rename("TMP_dias")
 
 
-def _altas(rd_h: pd.DataFrame) -> pd.DataFrame:
+def _altas(rd_h: pd.DataFrame, fim_serie: pd.Timestamp = FIM_SERIE) -> pd.DataFrame:
     """AIHs válidas (uma por N_AIH) com alta dentro da série: base do cálculo do TMP."""
     d = rd_h.copy()
     d["DT_SAIDA"] = pd.to_datetime(d["DT_SAIDA"], format="%Y%m%d", errors="coerce")
     d["DIAS_PERM"] = pd.to_numeric(d["DIAS_PERM"], errors="coerce")
     d = d.dropna(subset=["DT_SAIDA", "DIAS_PERM"])
-    d = d[(d["DT_SAIDA"] >= pd.Timestamp(ANO_INI, MES_INI, 1)) & (d["DT_SAIDA"] <= FIM_SERIE)]
+    d = d[(d["DT_SAIDA"] >= pd.Timestamp(ANO_INI, MES_INI, 1)) & (d["DT_SAIDA"] <= fim_serie)]
     if "COMPET_ARQ" in d.columns:
         d = d.sort_values("COMPET_ARQ")
     d = d.drop_duplicates(subset="N_AIH", keep="last")
@@ -210,16 +218,17 @@ def tmp_mensal(rd_h: pd.DataFrame) -> pd.DataFrame:
     return agrupado
 
 
-def tmp_diario(rd_h: pd.DataFrame) -> pd.DataFrame:
+def tmp_diario(rd_h: pd.DataFrame, fim_serie: pd.Timestamp = FIM_SERIE) -> pd.DataFrame:
     """TMP por dia de alta: a mesma conta do mensal, com o dia no lugar do mês.
     Dias sem nenhuma alta não aparecem (o TMP não é definido sem altas)."""
-    d = _altas(rd_h)
+    d = _altas(rd_h, fim_serie)
     return d.groupby(d["DT_SAIDA"].rename("data"))["DIAS_PERM"].agg(
         altas="size", dias_permanencia="sum", tmp_dias="mean"
     )
 
 
-def montar_serie_hospital(rd: pd.DataFrame, lt: pd.DataFrame, cnes: str, ini: pd.Timestamp):
+def montar_serie_hospital(rd: pd.DataFrame, lt: pd.DataFrame, cnes: str, ini: pd.Timestamp,
+                          fim_serie: pd.Timestamp = FIM_SERIE):
     """Retorna as séries diária, semanal e mensal de um hospital."""
     cnes = normalizar_cnes(cnes)
     rd_h = rd[rd["CNES"] == cnes]
@@ -228,7 +237,7 @@ def montar_serie_hospital(rd: pd.DataFrame, lt: pd.DataFrame, cnes: str, ini: pd
         raise ValueError(f"Nenhum registro SIH encontrado para o CNES {cnes}.")
     if lt_h.empty:
         raise ValueError(f"Nenhum registro CNES-LT encontrado para o CNES {cnes}.")
-    censo = censo_diario(rd_h, ini)
+    censo = censo_diario(rd_h, ini, fim_serie=fim_serie)
     leitos = leitos_diarios(lt_h, censo.index)
     diario = pd.concat([censo, leitos], axis=1)
     diario["ocupacao"] = 100 * diario["censo"] / diario["leitos"].replace(0, np.nan)
@@ -377,6 +386,33 @@ def cmd_serie():
         print(f"\nSérie integrada gerada em {OUT / 'serie_modelagem.csv'}")
 
 
+def cmd_teste_final():
+    """Dados de 2026 para o teste final dos modelos. Baixa as competências SIH seguintes às da
+    série (até TESTE_COMPL) e os leitos do CNES de 2026, e grava o censo, os leitos e o TMP por dia
+    de TESTE_INI a TESTE_FIM em OUT_TESTE. O censo é reconstruído desde ANO_INI, como na série, mas
+    só os dias de teste são gravados; os arquivos da série do treino não mudam."""
+    codigos = _codigos_projeto()
+    fim_sih, fim_lt = (TESTE_COMPL_ANO_FIM, TESTE_COMPL_MES_FIM), (TESTE_FIM.year, TESTE_FIM.month)
+    print(f"Competências SIH até {fim_sih[0]}-{fim_sih[1]:02d} e leitos até {fim_lt[0]}-{fim_lt[1]:02d}: "
+          f"dias de {TESTE_INI.date()} a {TESTE_FIM.date()}.")
+    _baixar_periodo("sih", codigos, _proximo_mes(COMPL_ANO_FIM, COMPL_MES_FIM), fim_sih)
+    _baixar_periodo("lt", codigos, _proximo_mes(ANO_FIM, MES_FIM), fim_lt)
+    rd, lt = _ler("sih", fim=fim_sih), _ler("lt", fim=fim_lt)
+    rd["CNES"] = rd["CNES"].map(normalizar_cnes)
+    lt["CNES"] = lt["CNES"].map(normalizar_cnes)
+    OUT_TESTE.mkdir(parents=True, exist_ok=True)
+    ini = pd.Timestamp(ANO_INI, MES_INI, 1)
+    for nome, cnes in HOSPITAIS.items():
+        cnes = normalizar_cnes(cnes)
+        diario, _, _ = montar_serie_hospital(rd, lt, cnes, ini, fim_serie=TESTE_FIM)
+        tmp = tmp_diario(rd[rd["CNES"] == cnes], fim_serie=TESTE_FIM)
+        diario.loc[TESTE_INI:].to_csv(OUT_TESTE / f"{nome}_diario.csv")
+        tmp.loc[TESTE_INI:].to_csv(OUT_TESTE / f"{nome}_tmp_diario.csv")
+        d, t = diario.loc[TESTE_INI:], tmp.loc[TESTE_INI:]
+        print(f"{nome}: TOH em {len(d)} dias (média {d.ocupacao.mean():.1f}%, até {d.index.max().date()}); "
+              f"TMP em {len(t)} dias com alta ({t.dias_permanencia.sum() / t.altas.sum():.2f} dias)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -386,8 +422,10 @@ if __name__ == "__main__":
     sub.add_parser("baixar")
     sub.add_parser("complementar")
     sub.add_parser("serie")
+    sub.add_parser("teste_final")
     a = ap.parse_args()
     if a.cmd == "descobrir":
         cmd_descobrir(a.ano, a.mes)
     else:
-        {"baixar": cmd_baixar, "complementar": cmd_complementar, "serie": cmd_serie}[a.cmd]()
+        {"baixar": cmd_baixar, "complementar": cmd_complementar, "serie": cmd_serie,
+         "teste_final": cmd_teste_final}[a.cmd]()

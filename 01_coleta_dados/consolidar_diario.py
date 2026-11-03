@@ -12,6 +12,7 @@ Uso (a partir da raiz do repositório; a conferência usa a base mensal, então 
   python 01_coleta_dados/boletins_cisam.py
   python 01_coleta_dados/consolidar.py
   python 01_coleta_dados/consolidar_diario.py
+  python 01_coleta_dados/consolidar_diario.py --teste-final   # séries de 2026 do SIH, à parte (ver teste_final)
 
 Indicadores do dia:
   TOH = 100 × pacientes internados no dia / leitos do dia
@@ -23,12 +24,14 @@ boletim incompleto (TOH do CISAM) e os dias sem nenhuma alta (TMP).
 """
 from __future__ import annotations
 
-from datetime import date
+import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import holidays
 import numpy as np
 import pandas as pd
+from dateutil.easter import easter
 
 from consolidar import FONTE_BOLETIM, FONTE_SIH, HOSPITAIS, INICIO, _formatar, escrever_leia_me
 
@@ -56,6 +59,23 @@ def feriados(anos: range) -> dict[date, str]:
         for (m, d), n in FERIADOS_RECIFE.items():
             f.setdefault(date(a, m, d), n)
     return f
+
+
+def datas_especiais(anos: range) -> dict[str, list[date]]:
+    """Datas que não são feriado oficial, mas podem mudar o movimento dos hospitais
+    (02_analise/ANALISE_PERIODO_TREINO.md). Carnaval, Semana Santa e Corpus Christi
+    dependem da Páscoa. Não entram na base; os modelos e a análise as usam."""
+    pascoa = {a: easter(a) for a in anos}
+    return {
+        # segunda e terça de Carnaval já são feriado; aqui entram sexta, sábado, domingo e Quarta de Cinzas
+        "carnaval_semana": [pascoa[a] - timedelta(days=k) for a in anos for k in (51, 50, 49, 46)],
+        "quinta_santa": [pascoa[a] - timedelta(days=3) for a in anos],
+        "corpus_christi": [pascoa[a] + timedelta(days=60) for a in anos],
+        "servidor_publico": [date(a, 10, 28) for a in anos],
+        "sao_joao": [date(a, 6, d) for a in anos for d in range(20, 31)],
+        "ferias_julho": [date(a, 7, d) for a in anos for d in range(15, 32)],
+        "inicio_janeiro": [date(a, 1, d) for a in anos for d in range(2, 8)],
+    }
 
 
 def calendario(datas: pd.DatetimeIndex) -> pd.DataFrame:
@@ -90,10 +110,11 @@ def componentes(bol: pd.DataFrame) -> dict[tuple[str, str], tuple[pd.DataFrame, 
 
 
 # =============================== SÉRIES ===============================
-def montar_serie(h: str, ind: str, comp: pd.DataFrame, fonte: str) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+def montar_serie(h: str, ind: str, comp: pd.DataFrame, fonte: str, inicio: pd.Timestamp | None = None,
+                 fim: pd.Timestamp = FIM) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
     """Série diária de um indicador, só com os dias que têm registro. Devolve também
     os dias do período que ficaram de fora."""
-    grade = pd.date_range(INICIO[(h, ind)][0], FIM, freq="D")
+    grade = pd.date_range(INICIO[(h, ind)][0] if inicio is None else inicio, fim, freq="D")
     c = comp.reindex(grade)
     if ind == "TMP":
         # dia sem alta é um zero real, não um dado faltante: entra nas somas da janela
@@ -304,5 +325,29 @@ def main():
     print(f"\nArquivos: {DESTINO / 'base_consolidada_diaria.xlsx'} e {DESTINO / 'series_diarias.csv'}")
 
 
+def teste_final():
+    """Séries de 2026 do SIH para o teste final dos modelos: TOH do HUOC e do PROCAPE e TMP dos
+    três hospitais, de jan/2026 até o último dia com as altas completas, no formato de
+    series_diarias.csv. Vêm de intermediarios/teste_final/ (coleta_sih.py teste_final) e ficam em
+    series_diarias_teste_final.csv; a base do treino não muda. A TOH do CISAM de 2026 vem dos
+    boletins (aba CISAM_2026 da planilha)."""
+    pasta = SAIDA / "teste_final"
+    nomes, partes = ["numerador", "denominador"], []
+    for h in HOSPITAIS:
+        d = pd.read_csv(pasta / f"{h}_diario.csv", index_col=0, parse_dates=True)
+        t = pd.read_csv(pasta / f"{h}_tmp_diario.csv", index_col="data", parse_dates=True)
+        ini, fim = d.index.min(), d.index.max()
+        if h != "CISAM":
+            partes.append(montar_serie(h, "TOH", d[["censo", "leitos"]].set_axis(nomes, axis=1), FONTE_SIH, ini, fim)[0])
+        partes.append(montar_serie(h, "TMP", t[["dias_permanencia", "altas"]].set_axis(nomes, axis=1), FONTE_SIH,
+                                   ini, fim)[0])
+    s = pd.concat(partes, ignore_index=True)
+    s = s[["serie", "hospital", "indicador", "data", "valor", "numerador", "denominador", "unidade", "fonte"]]
+    s.to_csv(DESTINO / "series_diarias_teste_final.csv", index=False)
+    print(s.groupby("serie").agg(inicio=("data", "min"), fim=("data", "max"), dias=("valor", "size"),
+                                 media=("valor", "mean")).to_string(float_format=lambda v: f"{v:.2f}"))
+    print(f"Arquivo: {DESTINO / 'series_diarias_teste_final.csv'}")
+
+
 if __name__ == "__main__":
-    main()
+    teste_final() if "--teste-final" in sys.argv else main()

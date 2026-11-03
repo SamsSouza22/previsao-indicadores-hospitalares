@@ -65,7 +65,7 @@ Planilha `dados/fontes/DATABASE Dashboard DCHU [CÓPIA SAÚDE DIGITAL].xlsx` (Ta
 
 ### 3.2 TOH: reconstrução do censo diário
 
-A Portaria GM/MS nº 312/2002 define a TOH como a razão entre **pacientes-dia** e **leitos-dia** do período. O SIH não traz o censo diário pronto, mas traz as datas de internação e de alta. A partir delas o censo foi reconstruído:
+A Portaria SAS/MS nº 312/2002 define a TOH como a razão entre **pacientes-dia** e **leitos-dia** do período. O SIH não traz o censo diário pronto, mas traz as datas de internação e de alta. A partir delas o censo foi reconstruído:
 
 - cada AIH ocupa um leito de `DT_INTER` até `DT_SAIDA` (exclusive);
 - o censo de cada dia é o número de internações em curso naquele dia;
