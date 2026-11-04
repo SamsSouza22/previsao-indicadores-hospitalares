@@ -25,6 +25,8 @@ if "--experimento" in sys.argv:
     os.environ["TCC_EXPERIMENTO"] = sys.argv[sys.argv.index("--experimento") + 1]
 if "--teste-final" in sys.argv:
     os.environ["TCC_TESTE_FINAL"] = "1"
+if "--teste-final-movel" in sys.argv:
+    os.environ["TCC_TESTE_FINAL_MOVEL"] = "1"
 
 import argparse  # noqa: E402
 import json  # noqa: E402
@@ -95,6 +97,8 @@ def main():
     ap.add_argument("--refazer", action="store_true")
     ap.add_argument("--teste-final", action="store_true",
                     help="uma origem em 31/12/2025 e previsões até 30/09/2026 (rodar só com a escolha congelada)")
+    ap.add_argument("--teste-final-movel", action="store_true",
+                    help="origens a cada 6 dias em 2026, previsões de 1 a 28 dias (rodar só com a escolha congelada)")
     a = ap.parse_args()
 
     PREVISOES.mkdir(parents=True, exist_ok=True)

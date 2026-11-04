@@ -1,0 +1,279 @@
+/* assets/css/previsoes.css
+ * Estilos da aba "Previsões". Usa as variáveis e as classes do styles.css do dashboard
+ * (cores, cartões, botões de filtro); aqui ficam só os elementos novos, todos com o prefixo prev-.
+ */
+
+/* Avisos: o amarelo é o mesmo do aviso de backup do dashboard (#backup-warning-banner) */
+.prev-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 15px;
+    border-radius: var(--border-radius, 8px);
+    font-size: 14px;
+    line-height: 1.55;
+    background-color: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffc107;
+}
+
+.prev-aviso > i {
+    font-size: 1.15rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.prev-aviso-principal {
+    font-size: 14.5px;
+}
+
+.prev-info {
+    background-color: #eef4fb;
+    color: #1e3a5f;
+    border-color: #c7dbf2;
+}
+
+.prev-alerta {
+    background-color: #fdf0ef;
+    color: #7a1f1a;
+    border-color: #f3c4c0;
+}
+
+/* Filtros */
+.prev-filtros {
+    justify-content: flex-start;
+    gap: 14px 32px;
+    margin-bottom: 0.6rem;
+}
+
+.prev-filtros .year-filter {
+    gap: 8px;
+}
+
+.prev-btn:focus-visible {
+    outline: 3px solid rgba(44, 62, 80, 0.45);
+    outline-offset: 2px;
+}
+
+.prev-ajuda {
+    font-size: 13px;
+    color: var(--text-secondary, #64748b);
+    margin: 0 0 1.1rem;
+}
+
+/* Cartões de resumo */
+.compact-grid.prev-cartoes {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.prev-cartao {
+    background-color: var(--card-background, #fff);
+    border-radius: var(--border-radius, 8px);
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--prev-cor, var(--primary-color, #2c3e50));
+    padding: 1rem 1.2rem;
+    min-width: 0;
+}
+
+.prev-cartao-rotulo {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary, #64748b);
+}
+
+.prev-cartao-valor {
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 4px 0 6px;
+    color: var(--text-primary, #1e293b);
+    font-variant-numeric: tabular-nums;
+}
+
+.prev-cartao-detalhe {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary, #64748b);
+    overflow-wrap: break-word;
+}
+
+.prev-cartao-lista {
+    margin: 4px 0 6px;
+    padding-left: 1rem;
+}
+
+.prev-cartao-lista li + li {
+    margin-top: 2px;
+}
+
+/* Gráfico */
+.prev-largura-total {
+    grid-column: 1 / -1;
+}
+
+.prev-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 22px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: var(--text-primary, #1e293b);
+}
+
+.prev-legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.prev-leg-linha {
+    display: inline-block;
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.prev-leg-faixa {
+    display: inline-block;
+    width: 16px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+/* O styles.css limita os canvas dos cartões a 250 px; este gráfico precisa de mais altura */
+.prev-grafico {
+    position: relative;
+    width: 100%;
+    height: 380px;
+}
+
+.compact-chart-container .prev-grafico canvas {
+    max-height: none !important;
+    height: 100% !important;
+}
+
+.prev-nota {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--text-secondary, #64748b);
+    text-align: center;
+}
+
+/* Tabela e textos */
+.compact-grid.prev-detalhes {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+}
+
+.prev-tabela-rolagem {
+    max-height: 460px;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.prev-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.prev-tabela th,
+.prev-tabela td {
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.prev-tabela thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--primary-color, #2c3e50);
+    color: #fff;
+    font-weight: 600;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: normal;
+    vertical-align: bottom;
+}
+
+.prev-tabela tbody th {
+    font-weight: 600;
+    color: var(--primary-color, #2c3e50);
+}
+
+.prev-tabela tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+.prev-tabela tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+.prev-tabela .prev-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.prev-tabela .prev-linha-ativa {
+    background-color: rgba(44, 62, 80, 0.08) !important;
+    box-shadow: inset 4px 0 0 var(--prev-cor, #2c3e50);
+}
+
+.prev-sub {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-secondary, #64748b);
+}
+
+.prev-lista {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-primary, #1e293b);
+}
+
+.prev-lista li + li {
+    margin-top: 6px;
+}
+
+.prev-como-ler {
+    margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+    /* O styles.css põe as grades em uma coluna (1fr); com minmax(0, 1fr) a tabela rola dentro
+       do próprio cartão, em vez de alargar a página */
+    .compact-grid.prev-detalhes {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .prev-detalhes > * {
+        min-width: 0;
+    }
+
+    .prev-grafico {
+        height: 300px;
+    }
+
+    .prev-cartao-valor {
+        font-size: 1.5rem;
+    }
+
+    .prev-filtros {
+        gap: 10px;
+    }
+
+    .prev-tabela {
+        font-size: 13px;
+    }
+
+    .prev-tabela th,
+    .prev-tabela td {
+        padding: 0.5rem 0.6rem;
+    }
+}

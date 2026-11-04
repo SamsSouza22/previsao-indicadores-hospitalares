@@ -238,6 +238,17 @@ Em dados diários esses efeitos são grandes. Em 2023–2025, a TOH do HUOC foi 
 
 A TOH diária do CISAM de janeiro a setembro de 2026 (259 dias) fica reservada na aba *CISAM_2026*, como na base mensal.
 
+### 5.3 Dados de 2026 para o teste final dos modelos
+
+O teste final compara a previsão dos modelos escolhidos, feita com os dados até 31/12/2025, com valores observados depois. Além dos boletins do CISAM, o SIH já publicado permite fazer isso nas outras séries:
+
+- **Competências baixadas:** SIH de maio a agosto de 2026 (a última publicada em nov/2026) e leitos do CNES de janeiro a abril de 2026 (comando `coleta_sih.py teste_final`).
+- **Período:** pela mesma regra da seção 2.1 (100% das AIHs apresentadas em até 4 meses), as altas ficam completas até **abril de 2026**. O teste usa de 1º de janeiro a 30 de abril de 2026: 120 dias de TOH do HUOC e do PROCAPE e de TMP dos três hospitais.
+- **Conferência:** as altas de abril/2026 não ficam abaixo das de março em nenhum hospital (HUOC 1.127 contra 1.219, PROCAPE 638 contra 622, CISAM 551 contra 597), então o fim do período não está incompleto.
+- **Separados da base de treino:** o censo é reconstruído desde 2008, como na série, mas só os dias de 2026 são gravados, em `dados/intermediarios/teste_final/` e `dados/base_consolidada/series_diarias_teste_final.csv` (`consolidar_diario.py --teste-final`). A base de modelagem (`series_diarias.csv`) não muda: os valores até 2025 são os mesmos com e sem os arquivos novos.
+- **Fim do censo da base de treino:** o censo de um dia conta as internações em curso, e um paciente internado no fim de 2025 com alta meses depois só entra se a AIH dele já tiver sido apresentada. A regra dos 4 meses garante as altas, não esse caso. Com as competências até ago/2026, o censo de jul–dez/2025 do HUOC não muda em nenhum dia; o do PROCAPE muda em 36 dos 184 dias, só em novembro e dezembro, em média 1,5 paciente em dezembro e 3 em 31/12/2025 (117 contra 120). A TOH do PROCAPE nesse dia passa de 46,1% para 47,2%, ainda abaixo do mesmo dia em 2022–2024 (49,2% a 52,8%): o fim de 2025 atípico não é efeito de dados incompletos (`conferir_censo_fim.py`).
+- Esses dados só são lidos pelo modo de teste final da modelagem (`03_modelagem/rodar_teste.py --teste-final`), depois que a escolha dos modelos foi registrada (`03_modelagem/configuracoes_congeladas.json`).
+
 ---
 
 ## 6. Validação contra o Dashboard DCHU
@@ -282,6 +293,10 @@ python 01_coleta_dados/coleta_sih.py serie         # reconstrói o censo e calcu
 python 01_coleta_dados/boletins_cisam.py           # converte os boletins do CISAM em séries diária e mensal (dados/intermediarios/)
 python 01_coleta_dados/consolidar.py               # gera a base mensal em dados/base_consolidada/ (planilha e CSV)
 python 01_coleta_dados/consolidar_diario.py        # gera a base diária em dados/base_consolidada/ (planilha e CSV)
+
+# só para o teste final dos modelos (seção 5.3)
+python 01_coleta_dados/coleta_sih.py teste_final            # SIH até ago/2026 e leitos de 2026; dias de jan–abr/2026 à parte
+python 01_coleta_dados/consolidar_diario.py --teste-final   # séries de 2026 em series_diarias_teste_final.csv
 ```
 
 Dependências: `pandas`, `numpy`, `pyarrow`, `dbfread`, `datasus-dbc`, `openpyxl`, `odfpy`, `holidays`, `statsmodels`, `matplotlib`.

@@ -1,0 +1,165 @@
+/* assets/css/dchu-base.css
+ * SÓ PARA O PROTÓTIPO (index.html desta pasta). Reproduz, com os mesmos valores, as regras do
+ * assets/css/styles.css do Dashboard DCHU que a aba de previsões usa: variáveis, barra lateral,
+ * cabeçalho da página, grade de cartões, botões de filtro e o comportamento no celular.
+ * Na integração, este arquivo NÃO é copiado: o styles.css do dashboard já tem tudo isto.
+ * Referência: cópia pública do dashboard de 30/08/2026 (Internet Archive).
+ */
+:root {
+    --sidebar-width: 300px;
+    --sidebar-collapsed-width: 80px;
+    --header-height: 60px;
+    --primary-color: #2c3e50;
+    --primary-hover: #34495e;
+    --secondary-color: #64748b;
+    --background: #f8fafc;
+    --card-background: #ffffff;
+    --border-color: #e2e8f0;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --transition-speed: 0.3s;
+    --border-radius: 8px;
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --body-color: #e4e9f7;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+body {
+    background-color: var(--background);
+    color: var(--text-primary);
+    overflow-x: hidden;
+}
+
+.dashboard-container { display: flex; min-height: 100vh; }
+
+/* Barra lateral */
+.sidebar {
+    width: var(--sidebar-width);
+    background: var(--card-background);
+    height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    box-shadow: var(--shadow-lg);
+    transition: width var(--transition-speed) ease;
+    z-index: 100;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.sidebar.collapsed { width: var(--sidebar-collapsed-width); }
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 1rem;
+    height: var(--header-height);
+    border-bottom: 1px solid var(--border-color);
+}
+.logo-container, .logo { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; overflow: hidden; }
+.logo-icon { color: var(--primary-color); font-size: 1.5rem; min-width: 32px; }
+.logo-text { font-weight: 700; font-size: 1.1rem; color: var(--text-primary); }
+.sidebar.collapsed .logo-container { opacity: 0; width: 0; }
+.toggle-sidebar {
+    background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+}
+.toggle-sidebar:hover { background-color: var(--background); }
+.sidebar.collapsed .toggle-sidebar { position: absolute; top: 0.8rem; left: 1.3rem; }
+.sidebar-nav { flex: 1; padding: 1rem 0; }
+.nav-item {
+    display: flex; align-items: center; padding: 0.75rem 1rem; margin: 0.25rem 0.5rem;
+    border-radius: var(--border-radius); cursor: pointer; transition: all var(--transition-speed);
+    color: var(--text-secondary); text-decoration: none; white-space: nowrap; overflow: hidden;
+}
+.nav-item:hover { background-color: rgba(44, 62, 80, 0.1); color: var(--primary-color); }
+.nav-item.active { background-color: var(--primary-color); color: white; }
+.nav-icon { min-width: 32px; font-size: 1.25rem; display: flex; justify-content: center; }
+.nav-text { margin-left: 0.75rem; font-weight: 500; font-size: 0.9rem; }
+.sidebar.collapsed .nav-text { opacity: 0; width: 0; }
+.sidebar-footer {
+    padding: 1rem; border-top: 1px solid var(--border-color); display: flex; align-items: center;
+    white-space: nowrap; overflow: hidden;
+}
+.sidebar-footer .nav-item { margin: 0; width: 100%; }
+
+/* Conteúdo */
+.main-content { flex: 1; margin-left: var(--sidebar-width); transition: margin-left var(--transition-speed) ease; min-width: 0; }
+.main-content.expanded { margin-left: var(--sidebar-collapsed-width); }
+.page-content { padding: 1.5rem; }
+.dashboard-header {
+    background-color: var(--primary-color); color: white; padding: 15px; border-radius: 8px;
+    margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+.dashboard-title { margin: 0; font-size: 20px; }
+.dashboard-subtitle { margin: 5px 0 0; font-size: 14px; font-weight: normal; }
+.compact-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 15px; margin-bottom: 20px;
+}
+.compact-chart-container {
+    background-color: var(--card-background); border-radius: var(--border-radius); padding: 1.2rem;
+    box-shadow: var(--shadow); min-height: 300px;
+}
+.compact-chart-title { margin: 0 0 10px 0; font-size: 16px; color: var(--text-primary); text-align: center; font-weight: 600; }
+.compact-chart-container canvas { width: 100% !important; height: auto !important; max-height: 250px; }
+.analysis-container {
+    background-color: var(--card-background); border-radius: var(--border-radius); padding: 1.5rem;
+    box-shadow: var(--shadow); height: auto; overflow: visible;
+}
+.analysis-title { margin-top: 0; font-size: 16px; color: var(--text-primary); font-weight: 600; margin-bottom: 1rem; }
+.filter-container { display: flex; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+.year-filter { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.filter-btn {
+    padding: 8px 16px; border: none; border-radius: var(--border-radius); background-color: var(--background);
+    cursor: pointer; transition: all 0.3s; font-size: 14px; color: var(--text-secondary);
+}
+.filter-btn:hover { background-color: var(--border-color); }
+.filter-btn.active { background-color: var(--primary-color); color: white; }
+.home-title { font-size: 16px; color: var(--secondary-color); }
+.loading { text-align: center; padding: 50px; font-size: 18px; color: var(--text-secondary); }
+.error-message {
+    text-align: center; padding: 20px; background-color: rgba(255, 0, 0, 0.1); color: #c62828;
+    border-radius: var(--border-radius); margin-bottom: 20px;
+}
+.menu-toggle-mobile, .sidebar-backdrop { display: none; }
+
+@media (max-width: 1024px) and (min-width: 769px) {
+    :root { --sidebar-width: 240px; }
+}
+
+@media (max-width: 768px) {
+    .sidebar { width: var(--sidebar-width) !important; transform: translateX(-100%); transition: transform var(--transition-speed) ease; box-shadow: none; z-index: 110; }
+    .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+    .sidebar-header .toggle-sidebar { display: none; }
+    .sidebar-backdrop {
+        display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); opacity: 0; visibility: hidden;
+        transition: opacity var(--transition-speed), visibility var(--transition-speed); z-index: 105;
+    }
+    .sidebar-backdrop.show { opacity: 1; visibility: visible; }
+    .menu-toggle-mobile {
+        position: fixed; top: 12px; left: 12px; z-index: 115; width: 44px; height: 44px; border-radius: 50%;
+        background: var(--primary-color); color: #fff; border: none; font-size: 1.25rem; box-shadow: var(--shadow-lg);
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    body.sidebar-open { overflow: hidden; }
+    .main-content, .main-content.expanded { margin-left: 0; }
+    .page-content { padding: 1rem; padding-top: 56px; }
+    .compact-grid { grid-template-columns: 1fr !important; }
+    .compact-chart-container, .analysis-container { grid-column: span 1 !important; }
+    .compact-chart-container { min-height: 260px; min-width: 0; }
+}
+
+/* Itens do menu que existem no dashboard, mas não neste protótipo */
+.nav-item.prototipo-ausente { opacity: 0.55; }
+.prototipo-placeholder {
+    background: var(--card-background); border-radius: var(--border-radius); box-shadow: var(--shadow);
+    padding: 2rem; text-align: center; color: var(--text-secondary); line-height: 1.6;
+}

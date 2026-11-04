@@ -13,6 +13,11 @@ dados/*
 03_modelagem/resultados/**/especificacoes/
 03_modelagem/resultados/**/tabelas/
 
+# Previsões geradas para a interface (etapa 4): têm o histórico recente das séries,
+# inclusive a TOH do CISAM, que vem de planilhas internas. São regeneradas pelo
+# 04_interface/gerar_previsoes.py.
+04_interface/data/
+
 # Material antigo guardado só localmente
 arquivo/
 

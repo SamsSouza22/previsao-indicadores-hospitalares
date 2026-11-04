@@ -12,6 +12,7 @@ A escolha dos três primeiros vem da [análise diária](../02_analise/ANALISE_SE
 📄 **Resultados:**
 - [`RELATORIO_ETAPA_3.md`](RELATORIO_ETAPA_3.md): **relatório completo da etapa**, passo a passo, com o veredito, os métodos e as referências;
 - [`RESULTADOS_PERIODO_TREINO.md`](RESULTADOS_PERIODO_TREINO.md): a partir de quando treinar, como tratar a pandemia, calendário ampliado, LightGBM e **melhor combinação por série**;
+- [`RESULTADOS_TRES_MODELOS.md`](RESULTADOS_TRES_MODELOS.md): **desenho final** (DHR, Prophet e LightGBM), sensibilidade, **teste final em 2026** (uma origem e origem móvel) e combinação dos três modelos;
 - [`RESULTADOS_HORIZONTE_LONGO.md`](RESULTADOS_HORIZONTE_LONGO.md): o modelo usado longe do último dado, com previsões de até um ano;
 - [`RESULTADOS_HISTORICO_COMPLETO.md`](RESULTADOS_HISTORICO_COMPLETO.md): treino com todo o histórico, validação em 2025, e comparação com o primeiro teste;
 - [`RESULTADOS_JANELA_3_ANOS.md`](RESULTADOS_JANELA_3_ANOS.md): primeiro teste (treino com os 3 anos anteriores, teste em 2024–2025).
@@ -70,8 +71,10 @@ Cada alvo é uma série de **um** hospital e cada modelo é ajustado a ele **iso
 │                              e Model Confidence Set
 ├── comparar_horizonte_longo.py  erro por distância até a data prevista (origens em 2024, até 365 dias)
 ├── comparar_tres_modelos.py     desenho final: DHR (d = 1), Prophet (tendência até 365 dias) e LightGBM,
-│                                validação em 2025, regra de escolha e horizonte longo
-├── avaliar_teste_final.py       teste final das configurações congeladas (TOH do CISAM, 2026)
+│                                validação em 2025, regra de escolha, horizonte longo,
+│                                sensibilidade do LightGBM e combinação dos três modelos
+├── avaliar_teste_final.py       teste final das configurações congeladas (2026): uma origem e,
+│                                com --movel, origem móvel
 ├── RESULTADOS_*.md      relatórios
 └── resultados/
     ├── <experimento>/        um por experimento
@@ -82,7 +85,8 @@ Cada alvo é uma série de **um** hospital e cada modelo é ajustado a ele **iso
     ├── comparacao/           figura e tabela da comparação histórico completo × 3 anos
     ├── periodo_treino/       figuras e tabelas de comparar_inicio_treino.py
     ├── horizonte_longo/      figura e tabela de comparar_horizonte_longo.py
-    └── teste_final/          previsões e tabela do teste final (não versionado)
+    ├── teste_final/          teste final de uma origem (figura versionada; previsões e tabelas não)
+    └── teste_final_movel/    teste final com origem móvel (não versionado)
 ```
 
 Para acrescentar um modelo, basta criar um arquivo em `modelos/` com a mesma interface (`MODELOS`, `especificar`, `prever`) e registrá-lo em `rodar_teste.py`.
@@ -138,14 +142,23 @@ Tarefas já gravadas em `resultados/<experimento>/previsoes/` são puladas. Use 
 
 ### Teste final
 
-Com a opção `--teste-final`, cada configuração é ajustada **uma única vez**, com todos os dados até 31/12/2025, e prevê cada dia até 30/09/2026, como no uso real de um modelo treinado até o fim do ano. Por enquanto, só a TOH do CISAM tem valores observados de 2026 (boletins reservados desde a etapa 1). **Rode só depois de congelar a escolha:**
+Dois modos, ambos com a escolha congelada em `configuracoes_congeladas.json` (o formato está em `avaliar_teste_final.py`). Valores observados de 2026: a TOH do CISAM de jan a set (boletins) e, do SIH, as outras séries de jan a abr (`01_coleta_dados/METODOLOGIA_DADOS.md`, seção 5.3). Resultados em `RESULTADOS_TRES_MODELOS.md`, seções 5 e 6.
 
-1. gravar `03_modelagem/configuracoes_congeladas.json` com as configurações escolhidas (o formato está em `avaliar_teste_final.py`) e fazer o commit;
-2. rodar cada configuração e as referências:
+- `--teste-final`: cada configuração é ajustada **uma única vez**, com os dados até 31/12/2025, e prevê cada dia até 30/09/2026, como no uso de um modelo treinado até o fim do ano (o caso do SIH atrasado).
+- `--teste-final-movel`: as mesmas configurações, reajustadas a cada 6 dias ao longo de 2026 e prevendo de 1 a 28 dias, como na validação (o caso de dados em dia). A especificação continua a escolhida com os dados até 2025. Serve para separar o desempenho dos modelos do efeito de uma origem atípica e da distância até o último dado.
+
+**Rode só depois de congelar a escolha:**
+
+1. gravar `03_modelagem/configuracoes_congeladas.json` e fazer o commit;
+2. montar os dados de 2026 e rodar os três modelos e as referências:
    ```bash
-   python 03_modelagem/rodar_teste.py --teste-final --experimento <experimento> --modelos <módulo> --hospitais CISAM
-   python 03_modelagem/rodar_teste.py --teste-final --experimento historico_completo --modelos referencias --hospitais CISAM
+   python 01_coleta_dados/coleta_sih.py teste_final
+   python 01_coleta_dados/consolidar_diario.py --teste-final
+   python 03_modelagem/rodar_teste.py --teste-final --experimento historico_completo --modelos lightgbm referencias
+   python 03_modelagem/rodar_teste.py --teste-final --experimento historico_completo_d1 --modelos dhr
+   python 03_modelagem/rodar_teste.py --teste-final --experimento historico_completo_tendencia365 --modelos prophet
+   # o mesmo com --teste-final-movel no lugar de --teste-final
    ```
-3. `python 03_modelagem/avaliar_teste_final.py`: erro, cobertura e Winkler por faixa de distância (1–28, 29–91, 92–182 e 183–273 dias), com o ingênuo e o ingênuo anual de referência.
+3. `python 03_modelagem/avaliar_teste_final.py`: erro, cobertura e Winkler por faixa de distância (1–28, 29–91, 92–182 e 183–273 dias), com o ingênuo e o ingênuo anual de referência; com `--movel`, erro por horizonte, comparação com 2025, a combinação (só como informação) e a TOH do CISAM separada por período das origens.
 
 Requer a base diária da etapa 1 (`dados/base_consolidada/series_diarias.csv`) e os pacotes `prophet` e `lightgbm`.

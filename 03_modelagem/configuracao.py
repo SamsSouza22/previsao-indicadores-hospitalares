@@ -99,7 +99,7 @@ for _v, (_p, _desc) in LGB_VARIANTES.items():
     _c = EXPERIMENTOS["historico_completo"]
     EXPERIMENTOS[f"historico_completo_lgb_{_v}"] = {**_c, "base": "historico_completo", "lgb_parametros": _p,
                                                     "modelos": ["lightgbm"],
-                                                    "descricao": _c["descricao"] + f"; LightGBM com {_desc}"}
+                                                    "descricao": _c["descricao"] + f"; LightGBM: {_desc}"}
 EXPERIMENTO = os.environ.get("TCC_EXPERIMENTO", "historico_completo")
 _cfg = EXPERIMENTOS[EXPERIMENTO]
 # Teste final (opção --teste-final): a configuração do experimento é ajustada uma única vez, com
@@ -107,12 +107,20 @@ _cfg = EXPERIMENTOS[EXPERIMENTO]
 # treinado até o fim do ano. Valores observados de 2026: a TOH do CISAM de jan a set (boletins
 # reservados desde a etapa 1) e, do SIH, as outras séries de jan a abr (dados.py: _sih_2026).
 # Rodar só depois de congelar as configurações escolhidas (configuracoes_congeladas.json).
-TESTE_FINAL = os.environ.get("TCC_TESTE_FINAL") == "1"
-if TESTE_FINAL:
+# Teste final com origem móvel (opção --teste-final-movel): as mesmas configurações congeladas, com a
+# especificação escolhida com os dados até 31/12/2025, reajustadas a cada 6 dias ao longo de 2026 e
+# prevendo de 1 a 28 dias, como na validação. Cada série usa só as origens antes do seu último dado
+# observado (validacao.executar). Separa o efeito de uma origem atípica do desempenho dos modelos.
+TESTE_FINAL_MOVEL = os.environ.get("TCC_TESTE_FINAL_MOVEL") == "1"
+TESTE_FINAL = os.environ.get("TCC_TESTE_FINAL") == "1" or TESTE_FINAL_MOVEL
+if TESTE_FINAL_MOVEL:
+    _cfg = {**_cfg, "teste_ini": "2026-01-01", "teste_fim": "2026-09-30", "origens_fim": None, "horizontes_longos": ()}
+elif TESTE_FINAL:
     _cfg = {**_cfg, "teste_ini": "2026-01-01", "teste_fim": "2026-09-30", "origens_fim": "2025-12-31",
             "horizontes_todos": True}
 
-RESULTADOS = PASTA / "resultados" / ("teste_final" if TESTE_FINAL else "") / EXPERIMENTO
+RESULTADOS = (PASTA / "resultados" / ("teste_final_movel" if TESTE_FINAL_MOVEL else "teste_final" if TESTE_FINAL else "")
+              / EXPERIMENTO)
 PREVISOES = RESULTADOS / "previsoes"          # uma tabela por alvo e modelo (não versionada)
 ESPECIFICACOES = RESULTADOS / "especificacoes"  # ordem do ARIMA, termos de Fourier etc. (não versionada)
 TABELAS = RESULTADOS / "tabelas"              # métricas (não versionada)

@@ -6,7 +6,10 @@ Este relatório reúne **tudo o que foi feito na etapa 3**, na ordem em que foi 
 - [`RESULTADOS_HISTORICO_COMPLETO.md`](RESULTADOS_HISTORICO_COMPLETO.md): treino com todo o histórico;
 - [`../02_analise/ANALISE_PERIODO_TREINO.md`](../02_analise/ANALISE_PERIODO_TREINO.md): análise das mudanças de comportamento, da pandemia e das datas especiais;
 - [`RESULTADOS_PERIODO_TREINO.md`](RESULTADOS_PERIODO_TREINO.md): período de treino, pandemia, calendário, ajustes dos modelos e LightGBM;
-- [`RESULTADOS_HORIZONTE_LONGO.md`](RESULTADOS_HORIZONTE_LONGO.md): o modelo usado longe do último dado, com previsões de até um ano.
+- [`RESULTADOS_HORIZONTE_LONGO.md`](RESULTADOS_HORIZONTE_LONGO.md): o modelo usado longe do último dado, com previsões de até um ano;
+- [`RESULTADOS_TRES_MODELOS.md`](RESULTADOS_TRES_MODELOS.md): **desenho final** com três modelos, sensibilidade do LightGBM, teste final em 2026 (uma origem e origem móvel) e combinação dos três modelos (passo 12).
+
+> **Este relatório é o registro da exploração.** O desenho final do TCC usa só três modelos (DHR com `d = 1`, Prophet com tendência até 365 dias e LightGBM), todos com todo o histórico, e foi testado em 2026 com a escolha congelada antes. Ele está no passo 12 e em `RESULTADOS_TRES_MODELOS.md`. O veredito abaixo é o do passo 10, antes dessa simplificação.
 
 ## Sumário
 
@@ -230,7 +233,7 @@ As datas ficam em `01_coleta_dados/consolidar_diario.py` (`feriados` e `datas_es
 
 O LightGBM (Ke et al., 2017) é uma implementação de *gradient boosting* com árvores de decisão (Friedman, 2001): o modelo soma centenas de árvores pequenas, e cada uma corrige o erro das anteriores. Essa família venceu a competição M5 de previsão (Makridakis, Spiliotis & Assimakopoulos, 2022). Entrou no passo 10.
 
-- **Estratégia direta:** um único modelo para todos os horizontes, com o horizonte como variável. Cada linha de treino é um par (dia s, horizonte h) do histórico, com as variáveis conhecidas no dia s e o valor observado em s + h. Só entram pares com s + h até a origem.
+- **Um só modelo para todos os horizontes**, com o horizonte como variável (na classificação de Ben Taieb et al., 2012, a estratégia direta usaria um modelo por horizonte). Cada linha de treino é um par (dia s, horizonte h) do histórico, com as variáveis conhecidas no dia s e o valor observado em s + h. Só entram pares com s + h até a origem.
 - **Alvo relativo ao nível:** árvores não extrapolam. Prevendo o valor, o modelo nunca passaria do maior nível do treino, e as séries mudam de nível. Por isso, o alvo é o **desvio em relação à média dos 28 dias até s**. A previsão volta à escala original somando a média dos 28 dias até a origem.
 - **Variáveis:** o horizonte; o último valor e as médias de 7, 91 e 365 dias (menos a média de 28); o valor do último dia com o mesmo dia da semana da data prevista; a média de 7 dias em torno da mesma data do ano anterior; o dia da semana e o dia do ano da data prevista; e o calendário da seção 3.5. No TMP, o calendário é a média da janela, como na DHR.
 - **Intervalos:** regressão quantílica, com um modelo para cada quantil (2,5%, 10%, 50%, 90% e 97,5%). O previsto é a mediana.
@@ -844,6 +847,29 @@ Detalhes em [`RESULTADOS_HORIZONTE_LONGO.md`](RESULTADOS_HORIZONTE_LONGO.md).
 - **No TMP, os intervalos da DHR e da MSTL crescem sem limite** longe do último dado: cobrem 100% dos valores, mas ficam até 6 vezes maiores que o próprio TMP. Os do LightGBM e do Prophet crescem pouco.
 
 **Conclusão do passo:** o erro cresce com a distância. Na ocupação, o melhor modelo erra cerca de 5% a até 28 dias e de 6% a 11% a 2–12 meses. Para o uso com o SIH atrasado, ou com um modelo treinado até dezembro, o LightGBM é a escolha mais segura na ocupação e no TMP de 7 dias do CISAM e do PROCAPE. O teste final (seção 4.2) reproduz exatamente esse uso, com uma origem em 31/12/2025.
+
+### Passo 12 — Desenho final com três modelos, sensibilidade e teste final
+
+**Por quê:** a exploração dos passos 1 a 11 ficou ampla demais para o tempo do TCC. O trabalho passou a se concentrar nos três modelos que funcionaram (DHR, Prophet e LightGBM), cada um numa configuração justificada pelas mudanças de nível que a etapa 2 encontrou, e a validar a escolha com dados que não entraram nela.
+
+**O que foi feito:**
+
+- **Desenho final** (`comparar_tres_modelos.py`): DHR com `d = 1`, Prophet com tendência até 365 dias antes da origem e LightGBM com intervalo calibrado, todos com todo o histórico e o calendário base. A MSTL saiu, porque não usa calendário e não foi a melhor em nenhuma série. Regra de escolha simplificada: o menor erro; empate se o teste de Diebold-Mariano não separa (p ≥ 0,05); desempate pelo Winkler. Resultado na validação de 2025: LightGBM na ocupação do HUOC e do CISAM e no TMP do PROCAPE e do CISAM; DHR na ocupação do PROCAPE (empate com o LightGBM) e no TMP do HUOC.
+- **Horizonte longo do Prophet com tendência flexível** (`horizonte_longo_tendencia365`): ela degrada longe do último dado (ocupação do HUOC: 17,2% a 6–12 meses, contra 8,2% com a tendência padrão).
+- **Sensibilidade do LightGBM** (`historico_completo_lgb_*`, quatro variantes de hiperparâmetros): o erro muda no máximo 2% em 23 de 24 casos.
+- **Escolha congelada** em `configuracoes_congeladas.json` (commit 9f9e86c, 02/11/2026), antes de qualquer resultado de 2026.
+- **Dados de 2026:** além da TOH do CISAM (boletins, jan–set), o SIH publicado até ago/2026 completa as altas até abril, o que permitiu testar também a ocupação do HUOC e do PROCAPE e o TMP dos três hospitais (jan–abr, `01_coleta_dados/METODOLOGIA_DADOS.md`, seção 5.3).
+- **Teste final de uma origem:** uma única previsão por modelo, feita em 31/12/2025, contra os valores de 2026.
+- **Teste final com origem móvel:** as mesmas configurações congeladas, reajustadas a cada 6 dias ao longo de 2026 e prevendo de 1 a 28 dias, como na validação (`rodar_teste.py --teste-final-movel`, `avaliar_teste_final.py --movel`). **Por quê:** o teste de uma origem mistura o desempenho dos modelos com o efeito de uma origem atípica e da distância até o último dado; com origem móvel, as duas coisas se separam.
+- **Combinação dos três modelos** (média das previsões e dos limites; `comparar_tres_modelos.py`, função `combinar`), avaliada só com dados de antes de 2026 (validação de 2025 e horizonte longo). **Por quê:** o teste de uma origem mostrou a DHR frágil quando o último valor é atípico, e a combinação, menos dependente de um modelo só, era a alternativa natural para a interface. Avaliar com 2026 seria escolher com o teste final.
+
+**Resultado do teste final:** o escolhido ganhou da melhor referência ingênua em 8 das 15 séries-alvo, empatou em 1 e perdeu em 6; na ocupação, o erro foi de 12,5% a 16,8%, duas a três vezes o da validação. O intervalo de 95% cobriu de 88% a 100% dos valores em 14 das 15 séries-alvo. As causas foram eventos de 2026 que o histórico não anuncia (queda de ~20 p.p. na ocupação do CISAM de janeiro a abril; alta de 3–5 p.p. no HUOC e no PROCAPE) e uma origem atípica: em 31/12/2025, a ocupação do PROCAPE e o TMP de 7 dias do HUOC estavam fora do padrão dos anos anteriores, e a DHR com `d = 1` carregou esses desvios. O Prophet, o pior na validação, foi o melhor dos três em 9 séries-alvo. A escolha não foi refeita.
+
+**Resultado com origem móvel** (teste decidido depois de ver o de uma origem, como análise complementar): com os dados em dia, 2026 se parece com 2025. O escolhido ganhou do melhor ingênuo em 26 de 27 combinações de série e horizonte (na validação, 25 de 27; empate = até 2% de diferença), com erro de 5,2% a 8,8% na ocupação e de 9,4% a 15,0% no TMP, e o intervalo de 95% cobriu de 87% a 98%. O Prophet voltou a ser o pior na ocupação: o bom resultado dele no teste de uma origem veio daquela origem. As exceções foram a ocupação do CISAM (8,8%, por causa da queda de janeiro a abril; 7,6% com as origens de maio a setembro) e o TMP do HUOC, em que a DHR (15,0%) ficou atrás do Prophet (13,3%) e do LightGBM (13,9%), mas ainda ganhou do ingênuo.
+
+**Resultado da combinação:** na validação de 2025, empatou com a escolha em cinco séries (na ocupação do HUOC, +8,5%, sem diferença significativa, p = 0,12) e foi pior em uma (TMP do CISAM +13,8%, p = 0,01); no horizonte longo, não foi a melhor em nenhuma faixa de distância na ocupação. Não se justifica, e a recomendação é manter a escolha também na interface.
+
+**Conclusão do passo:** o desenho final é mais simples e cada decisão tem justificativa. Os modelos escolhidos continuam bons em 2026 quando os dados estão em dia; o erro maior do teste de uma origem vem da distância até o último dado e de uma origem atípica, que expôs uma fragilidade da DHR. **O erro que vale depende de quão recentes são os dados:** na ocupação do CISAM, que tem boletim diário, o da origem móvel (8,8%); no HUOC e no PROCAPE, com o SIH atrasado, o do horizonte longo (6,4% a 7,6% com o modelo escolhido) e o do teste de uma origem (12% a 14%). É esse o número que o texto do TCC apresenta como erro realista. Detalhes em [`RESULTADOS_TRES_MODELOS.md`](RESULTADOS_TRES_MODELOS.md), seções 5 a 7.
 
 ---
 

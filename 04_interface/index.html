@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard DCHU — Previsões (protótipo)</title>
+    <!--
+        PROTÓTIPO da aba de previsões dentro do layout do Dashboard DCHU.
+        Abre direto no navegador (sem servidor), depois de gerar data/previsoes.js com
+        "python 04_interface/gerar_previsoes.py". Na integração, só a aba é copiada
+        (README.md desta pasta); esta página e o dchu-base.css ficam aqui.
+        Mesmas bibliotecas do dashboard: Font Awesome, Poppins, Chart.js e o plugin de rótulos.
+    -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/dchu-base.css">
+    <link rel="stylesheet" href="assets/css/previsoes.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <div class="logo">
+                        <div class="logo-icon"><i class="fas fa-hospital"></i></div>
+                        <span class="logo-text">Dashboard DCHU</span>
+                    </div>
+                </div>
+                <button class="toggle-sidebar" id="toggle-sidebar" aria-label="Recolher menu"><i class="fas fa-bars"></i></button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item prototipo-ausente" data-page="resumo"><div class="nav-icon"><i class="fas fa-home"></i></div><span class="nav-text">RESUMO (Imagens)</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="leitos"><div class="nav-icon"><i class="fas fa-bed"></i></div><span class="nav-text">LEITOS</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="hospitalar"><div class="nav-icon"><i class="fas fa-procedures"></i></div><span class="nav-text">PRODUÇÃO HOSPITALAR</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="ambulatorial"><div class="nav-icon"><i class="fas fa-stethoscope"></i></div><span class="nav-text">PRODUÇÃO AMBULATORIAL</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="programas"><div class="nav-icon"><i class="fas fa-clipboard-list"></i></div><span class="nav-text">PROGRAMAS ESTRATÉGICOS</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="evolucao"><div class="nav-icon"><i class="fas fa-chart-line"></i></div><span class="nav-text">EVOLUÇÃO POR ANO</span></a>
+                <!-- Item novo: é o único trecho deste menu que entra no index.html do dashboard -->
+                <a href="#" class="nav-item active" data-page="previsoes"><div class="nav-icon"><i class="fas fa-chart-area"></i></div><span class="nav-text">PREVISÕES</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="perfis"><div class="nav-icon"><i class="fas fa-user-md"></i></div><span class="nav-text">PERFIS ASSISTENCIAIS</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="financeiro"><div class="nav-icon"><i class="fas fa-dollar-sign"></i></div><span class="nav-text">FINANCEIRO</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="academico"><div class="nav-icon"><i class="fas fa-graduation-cap"></i></div><span class="nav-text">PRODUÇÃO ACADÊMICA</span></a>
+                <a href="#" class="nav-item prototipo-ausente" data-page="simposio"><div class="nav-icon"><i class="fas fa-chalkboard-teacher"></i></div><span class="nav-text">SIMPÓSIO</span></a>
+            </nav>
+        </aside>
+
+        <button class="menu-toggle-mobile" id="menu-toggle-mobile" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><i class="fas fa-bars"></i></button>
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+        <div class="main-content" id="main-content">
+            <div class="page-content">
+                <div id="page-content-inner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Versões fixadas aqui; o dashboard carrega o Chart.js sem versão (hoje, a 4.x) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="assets/js/previsoes.js"></script>
+    <script>
+        // Como no dashboard: o plugin de rótulos vale para todos os gráficos (a aba de previsões o desliga)
+        Chart.register(ChartDataLabels);
+
+        // Navegação no mesmo formato do loadPage() do dashboard, só com a aba nova
+        function loadPage(page) {
+            const pageContent = document.getElementById('page-content-inner');
+            switch (page) {
+                case 'previsoes':
+                    loadPrevisoesPage(pageContent);
+                    break;
+                default:
+                    pageContent.innerHTML = '<div class="prototipo-placeholder"><i class="fas fa-info-circle"></i> ' +
+                        'Esta aba faz parte do Dashboard DCHU e não está neste protótipo, que só mostra a aba de previsões.</div>';
+            }
+        }
+
+        document.querySelectorAll('.nav-item').forEach(link => {
+            link.addEventListener('click', e => {
+                e.preventDefault();
+                loadPage(link.dataset.page);
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                link.classList.add('active');
+                fecharMenuMobile();
+            });
+        });
+
+        // Barra lateral: recolher no computador, gaveta no celular (resumo do sidebar.js do dashboard)
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const botaoMobile = document.getElementById('menu-toggle-mobile');
+        function fecharMenuMobile() {
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('show');
+            document.body.classList.remove('sidebar-open');
+            botaoMobile.setAttribute('aria-expanded', 'false');
+        }
+        botaoMobile.addEventListener('click', () => {
+            const abrir = !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', abrir);
+            backdrop.classList.toggle('show', abrir);
+            document.body.classList.toggle('sidebar-open', abrir);
+            botaoMobile.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        });
+        backdrop.addEventListener('click', fecharMenuMobile);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenuMobile(); });
+        document.getElementById('toggle-sidebar').addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            document.getElementById('main-content').classList.toggle('expanded');
+            setTimeout(() => window.previsoesChartInstance && window.previsoesChartInstance.resize(), 350);
+        });
+
+        loadPage('previsoes');
+    </script>
+</body>
+</html>

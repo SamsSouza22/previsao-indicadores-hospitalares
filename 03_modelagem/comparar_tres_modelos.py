@@ -15,9 +15,13 @@ Validação em 2025 (61 origens, horizontes de 1 a 28 dias):
   - escolha por série: o modelo de menor erro; os que não diferem dele no erro (p >= 0,05) empatam
     com ele, e entre os empatados fica o de menor escore de Winkler.
 Horizonte longo (origens em 2024, até 365 dias): erro, cobertura e Winkler por distância.
+Sensibilidade do LightGBM: as variantes de hiperparâmetros (configuracao.LGB_VARIANTES) contra o
+LightGBM do desenho final, nas mesmas previsões de 2025 (não mudam a escolha).
+Combinação: a média das previsões e dos limites dos intervalos dos três modelos, avaliada na
+validação de 2025 e no horizonte longo, como opção para a interface (não muda a escolha congelada).
 
 Saídas:
-  resultados/tres_modelos/tabelas/*.csv (não versionadas)
+  resultados/tres_modelos/tabelas/*.csv, inclusive sensibilidade_lightgbm.csv e combinacao.csv (não versionadas)
   resultados/tres_modelos/figuras/01_erro_por_horizonte.png, 02_cobertura.png,
                                   03_previsoes_2025.png, 04_erro_por_distancia.png
 
@@ -40,12 +44,13 @@ from avaliar import COR, MARCADOR, winkler
 from analise_series import TINTA, TINTA_2, estilo   # (avaliar põe 02_analise no caminho)
 from comparar_horizonte_longo import ANUAL, ingenuo_anual
 from comparar_inicio_treino import diebold_mariano
-from configuracao import HOSPITAIS, PASTA
+from configuracao import HOSPITAIS, LGB_VARIANTES, PASTA
 
 SAIDA = PASTA / "resultados" / "tres_modelos"
 DHR, PROPHET, LGB = "Regressão harmônica dinâmica", "Prophet", "LightGBM"
 TRES = [DHR, PROPHET, LGB]
-NOME = {DHR: "DHR", PROPHET: "Prophet", LGB: "LightGBM"}
+COMB = "Combinação"
+NOME = {DHR: "DHR", PROPHET: "Prophet", LGB: "LightGBM", COMB: "Combinação"}
 # modelo -> (experimento da validação, experimento do horizonte longo, módulo)
 FONTES = {DHR: ("historico_completo_d1", "horizonte_longo_d1", "dhr"),
           PROPHET: ("historico_completo_tendencia365", "horizonte_longo_tendencia365", "prophet"),
@@ -53,6 +58,7 @@ FONTES = {DHR: ("historico_completo_d1", "horizonte_longo_d1", "dhr"),
 INGENUOS = ["Ingênuo", "Ingênuo sazonal"]
 ALFA_EMPATE = 0.05
 CHAVE = ["alvo", "origem", "horizonte"]
+DISTANCIAS_LONGE = (182, 273, 365)   # 6 a 12 meses do último dado, no horizonte longo
 
 
 def carregar(longo: bool) -> pd.DataFrame:
@@ -147,6 +153,65 @@ def contra_ingenuo(m: pd.DataFrame) -> pd.DataFrame:
     ref = m[m.modelo.isin(INGENUOS)].groupby(["alvo", "horizonte"])["erro_relativo_%"].min().rename("ingenuo")
     x = m[m.modelo.isin(TRES)].join(ref, on=["alvo", "horizonte"])
     return x.assign(variacao_ingenuo_pct=100 * (x["erro_relativo_%"] / x.ingenuo - 1))
+
+
+def combinar(p: pd.DataFrame) -> pd.DataFrame:
+    """Combinação dos três modelos: em cada (alvo, origem, horizonte), a média das previsões e a média
+    de cada limite dos intervalos (média de quantis). É a forma mais simples de combinação, sem pesos
+    estimados, e por isso não usa os dados de avaliação para nada."""
+    t = p[p.modelo.isin(TRES)]
+    chaves = CHAVE + ["data", "real", "hospital", "indicador", "janela"]
+    return (t.groupby(chaves, as_index=False)[["previsto", "li80", "ls80", "li95", "ls95"]].mean()
+            .assign(modelo=COMB))
+
+
+def avaliar_combinacao(p: pd.DataFrame, esc: pd.DataFrame) -> pd.DataFrame:
+    """Erro, Winkler e cobertura da combinação por série, e a variação contra o modelo escolhido, com o
+    teste de Diebold-Mariano."""
+    pc = pd.concat([p, combinar(p)], ignore_index=True)
+    r = resumo(metricas(pc))
+    linhas = []
+    for _, e in esc.iterrows():
+        h, ind = e.hospital, e.indicador
+        linha = {"hospital": h, "indicador": ind, "escolhido": NOME[e.escolhido]}
+        for mod in TRES + [COMB]:
+            x = r[(r.hospital == h) & (r.indicador == ind) & (r.modelo == mod)].iloc[0]
+            linha[f"erro_{NOME[mod]}"] = x["erro_relativo_%"]
+            linha[f"winkler_{NOME[mod]}"] = x["winkler_relativo_%"]
+            linha[f"cob95_{NOME[mod]}"] = x["cobertura_95_%"]
+        for criterio in ("erro", "winkler"):
+            perdas = perdas_por_origem(pc[pc.modelo.isin([COMB, e.escolhido])], criterio).loc[(h, ind)].unstack("modelo")
+            d = (perdas[COMB] - perdas[e.escolhido]).dropna().to_numpy()
+            linha[f"variacao_{criterio}_vs_escolhido_%"] = 100 * (perdas[COMB].mean() / perdas[e.escolhido].mean() - 1)
+            linha[f"p_{criterio}"] = diebold_mariano(d, lag=4)
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
+def sensibilidade(p: pd.DataFrame) -> pd.DataFrame | None:
+    """LightGBM com outros hiperparâmetros (configuracao.LGB_VARIANTES), nas mesmas (alvo, origem,
+    horizonte) do LightGBM do desenho final: erro, Winkler e cobertura por série, e a variação do
+    erro e do Winkler contra o desenho final, com o teste de Diebold-Mariano. None se faltar rodar
+    alguma variante."""
+    base = p[p.modelo == LGB]
+    partes = [base.assign(modelo="desenho final")]
+    for v in LGB_VARIANTES:
+        arqs = sorted((PASTA / "resultados" / f"historico_completo_lgb_{v}" / "previsoes").glob("*__lightgbm.csv"))
+        if len(arqs) < base.alvo.nunique():
+            return None
+        q = pd.concat((pd.read_csv(a, parse_dates=["origem", "data"]) for a in arqs), ignore_index=True)
+        partes.append(q.merge(base[CHAVE], on=CHAVE).assign(modelo=v))
+    s = pd.concat(partes, ignore_index=True)
+    r = resumo(metricas(s))
+    for criterio in ("erro", "winkler"):
+        perdas = perdas_por_origem(s, criterio).unstack("modelo")
+        for v in LGB_VARIANTES:
+            for (h, ind), g in perdas.groupby(level=["hospital", "indicador"]):
+                d = (g[v] - g["desenho final"]).dropna().to_numpy()
+                linha = (r.hospital == h) & (r.indicador == ind) & (r.modelo == v)
+                r.loc[linha, f"variacao_{criterio}_%"] = 100 * (g[v].mean() / g["desenho final"].mean() - 1)
+                r.loc[linha, f"p_{criterio}"] = diebold_mariano(d, lag=4)
+    return r.rename(columns={"modelo": "variante"})
 
 
 def _rotulo(ind: str, hosp: str, janela: int | None = None) -> str:
@@ -295,15 +360,45 @@ def main():
     print(m[m.modelo.isin(TRES + INGENUOS)].pivot_table(index=["hospital", "indicador", "modelo"], columns="horizonte",
                                                          values="erro_relativo_%").round(1).to_string())
 
+    comb = avaliar_combinacao(p, esc)
+    comb.to_csv(SAIDA / "tabelas" / "combinacao.csv", index=False)
+    print("\n=== Combinação dos três modelos (média) contra o escolhido, validação de 2025 ===")
+    print(comb.round(3).to_string(index=False))
+
+    sens = sensibilidade(p)
+    if sens is None:
+        print("\nSensibilidade do LightGBM: falta rodar alguma variante (historico_completo_lgb_*).")
+    else:
+        sens.to_csv(SAIDA / "tabelas" / "sensibilidade_lightgbm.csv", index=False)
+        print("\n=== Sensibilidade do LightGBM aos hiperparâmetros (validação de 2025) ===")
+        for c, casas in [("erro_relativo_%", 2), ("winkler_relativo_%", 1), ("cobertura_95_%", 0),
+                         ("variacao_erro_%", 1), ("p_erro", 3), ("variacao_winkler_%", 1), ("p_winkler", 3)]:
+            print(f"\n{c}:")
+            print(sens.pivot_table(index=["hospital", "indicador"], columns="variante", values=c).round(casas).to_string())
+
     # o horizonte longo só roda com o Prophet gravado em todos os alvos
     feitos = len(list((PASTA / "resultados" / FONTES[PROPHET][1] / "previsoes").glob("*__prophet.csv")))
     if feitos < len(list((PASTA / "resultados" / FONTES[LGB][1] / "previsoes").glob("*__lightgbm.csv"))):
         print(f"\nHorizonte longo: falta rodar {FONTES[PROPHET][1]}.")
         return
     pl = carregar(longo=True)
+    pl = pd.concat([pl, combinar(pl)], ignore_index=True)
     ml = metricas(pl)
     ml.to_csv(SAIDA / "tabelas" / "horizonte_longo_por_distancia.csv", index=False)
     fig_erro_por_distancia(ml)
+    # A mesma regra de escolha aplicada ao uso longe do último dado (6 a 12 meses, como no HUOC e no
+    # PROCAPE com o SIH atrasado), só com dados de antes de 2026. Não muda a escolha congelada: é a
+    # regra proposta para o próximo ciclo de reprocessamento (monografia, Seção 3.7.2).
+    longe = pl[pl.horizonte.isin(DISTANCIAS_LONGE)]
+    rl = resumo(metricas(longe))
+    escl = escolha(rl, pares(longe)).merge(
+        rl[rl.modelo == ANUAL][["hospital", "indicador", "erro_relativo_%"]]
+        .rename(columns={"erro_relativo_%": "erro_ingenuo_anual_%"}), on=["hospital", "indicador"])
+    escl.to_csv(SAIDA / "tabelas" / "escolha_longe_do_ultimo_dado.csv", index=False)
+    print(f"\n=== Escolha pela mesma regra a {min(DISTANCIAS_LONGE)}-{max(DISTANCIAS_LONGE)} dias do último dado ===")
+    print(rl.pivot_table(index=["hospital", "indicador"], columns="modelo", values="erro_relativo_%").round(2).to_string())
+    print(escl.round(2).to_string(index=False))
+
     ml["faixa"] = pd.cut(ml.horizonte, [0, 28, 91, 365], labels=["1-28", "60-91", "182-365"])
     for c, casas in [("erro_relativo_%", 1), ("cobertura_95_%", 0), ("winkler_relativo_%", 0)]:
         for ind, janela in [("TOH", 1), ("TMP", 7), ("TMP", 28)]:

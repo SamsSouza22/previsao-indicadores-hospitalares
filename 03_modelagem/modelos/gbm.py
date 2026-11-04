@@ -2,9 +2,10 @@
 Gradient boosting com árvores de decisão (LightGBM; Ke et al., 2017), o modelo de aprendizado de
 máquina do teste. É a família que venceu a competição M5 de previsão (Makridakis et al., 2022).
 
-Estratégia direta: um único modelo para todos os horizontes avaliados, com o horizonte h como
-variável. Cada linha de treino é um par (dia s, horizonte h) do histórico, com as variáveis
-conhecidas no dia s e o valor observado em s + h. Só entram pares com s + h até a origem.
+Um só modelo para todos os horizontes avaliados, com o horizonte h como variável (na classificação
+de Ben Taieb et al., 2012, a estratégia direta usaria um modelo por horizonte). Cada linha de
+treino é um par (dia s, horizonte h) do histórico, com as variáveis conhecidas no dia s e o valor
+observado em s + h. Só entram pares com s + h até a origem.
 
 O alvo é o desvio em relação ao nível recente, y(s + h) - média dos 28 dias até s. Árvores
 não extrapolam: prevendo o valor bruto, o modelo nunca passaria do maior nível já visto no

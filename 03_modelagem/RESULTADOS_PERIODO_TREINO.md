@@ -271,7 +271,7 @@ As redes neurais (LSTM e similares) ficaram de fora. Com alguns milhares de dias
 
 **Como foi montado** ([`modelos/gbm.py`](modelos/gbm.py)):
 
-- **Estratégia direta:** um único modelo para todos os horizontes, com o horizonte como variável. Cada linha de treino é um par (dia s, horizonte h) do histórico, com as variáveis conhecidas no dia s e o valor observado em s + h. Só entram pares com s + h até a origem, então nenhum dado depois da origem é usado.
+- **Um só modelo para todos os horizontes**, com o horizonte como variável (na classificação de Ben Taieb et al., 2012, a estratégia direta usaria um modelo por horizonte). Cada linha de treino é um par (dia s, horizonte h) do histórico, com as variáveis conhecidas no dia s e o valor observado em s + h. Só entram pares com s + h até a origem, então nenhum dado depois da origem é usado.
 - **Variáveis:**
   - o horizonte;
   - o último valor e as médias de 7, 91 e 365 dias, todos menos a média de 28 dias;
